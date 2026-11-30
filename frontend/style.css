@@ -199,92 +199,6 @@ input {
     font-size: 21px;
 }
 
-.top-search {
-    width: 330px;
-    height: 38px;
-
-    display: flex;
-    align-items: center;
-
-    gap: 12px;
-
-    padding: 0 15px;
-
-    border-radius: 7px;
-
-    background: rgba(255, 255, 255, .15);
-
-    color: #eaf4fa;
-
-    font-size: 13px;
-}
-
-.top-search input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: white;
-    font-size: 14px;
-}
-
-.top-search input::placeholder {
-    color: rgba(255, 255, 255, .8);
-}
-
-.top-search i {
-    cursor: pointer;
-}
-
-.top-search {
-    position: relative;
-}
-
-.top-search-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    width: 230px;
-    padding: 8px;
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
-    display: none;
-    z-index: 300;
-}
-
-.top-search-menu.show {
-    display: block;
-}
-
-.top-search-title {
-    padding: 6px 9px 8px;
-    color: #64748b;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.top-search-menu button {
-    width: 100%;
-    border: none;
-    background: transparent;
-    text-align: left;
-    padding: 9px;
-    border-radius: 6px;
-    cursor: pointer;
-    color: #1e293b;
-    font-size: 13px;
-}
-
-.top-search-menu button:hover {
-    background: #f1f5f9;
-}
-
-.top-search-menu button i {
-    width: 18px;
-    color: #2563eb;
-}
-
 /* Cho phép nút 3 gạch đóng / mở sidebar trên máy tính */
 .sidebar {
     transition: transform .2s ease;
@@ -570,16 +484,6 @@ input {
 /* ==================================================
    MIDDLE
 ================================================== */
-
-.middle-grid {
-    display: grid;
-
-    grid-template-columns:
-        minmax(0, 2.1fr) minmax(290px, .9fr);
-
-    gap: 16px;
-}
-
 .panel {
     background: white;
 
@@ -681,105 +585,6 @@ th {
 
 .empty-state p {
     font-size: 12px;
-}
-
-
-/* ==================================================
-   RIGHT COLUMN
-================================================== */
-
-.right-column {
-    display: flex;
-    flex-direction: column;
-
-    gap: 16px;
-}
-
-.system-row {
-    min-height: 46px;
-
-    display: flex;
-    align-items: center;
-
-    gap: 11px;
-
-    padding: 0 15px;
-
-    border-bottom: 1px solid #edf1f4;
-
-    font-size: 11px;
-}
-
-.system-row>i {
-    width: 20px;
-
-    color: #3b6079;
-}
-
-.system-row span {
-    flex: 1;
-
-    color: #667b88;
-}
-
-.system-row strong {
-    color: #263d4d;
-}
-
-
-/* ==================================================
-   QUOTE
-================================================== */
-
-.quote-card {
-    min-height: 127px;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    padding: 13px 15px 13px 19px;
-
-    overflow: hidden;
-
-    border-radius: 8px;
-
-    border: 1px solid #e2def3;
-
-    background:
-        linear-gradient(110deg,
-            #f2edff,
-            #eaf2ff);
-}
-
-.quote-text {
-    max-width: 185px;
-}
-
-.quote-text p {
-    color: #4f6071;
-
-    font-size: 12px;
-
-    line-height: 1.65;
-
-    font-style: italic;
-}
-
-.books-picture {
-    width: 150px;
-    height: 115px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.books-picture svg {
-    width: 150px;
-    height: auto;
-
-    display: block;
 }
 
 
@@ -1095,102 +900,194 @@ th {
 
 
 /* ==================================================
-   SEARCH
+   SEARCH & LOAN HISTORY
 ================================================== */
 
 .search-box-large {
     height: 53px;
-
     background: white;
-
     border: 1px solid var(--border);
-
     border-radius: 8px;
 
     display: flex;
     align-items: center;
-
     gap: 12px;
 
     padding-left: 17px;
-
-    margin-bottom: 12px;
+    margin-bottom: 16px;
 }
 
-.search-box-large>i {
+.search-box-large > i {
     color: #778b98;
 }
 
 .search-box-large input {
     flex: 1;
+    min-width: 0;
 
     border: none;
     outline: none;
 
     font-size: 13px;
+    color: var(--text);
 }
 
-.search-box-large button {
-    height: 100%;
-
-    padding: 0 23px;
-
-    border: none;
-
-    background: #7552c5;
-
-    color: white;
-
-    cursor: pointer;
-
-    border-radius: 0 8px 8px 0;
+.search-box-large input::placeholder {
+    color: #9aa9b5;
 }
 
-.search-options {
-    display: flex;
+/* LỊCH SỬ MƯỢN - TRẢ */
 
-    gap: 8px;
-
-    margin-bottom: 16px;
+#page-history .module-panel {
+    min-height: auto;
 }
 
-.search-type {
-    border: 1px solid var(--border);
+#page-history .panel-header {
+    min-height: 58px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
 
-    background: white;
+#page-history .panel-header h2 {
+    color: #263b4b;
+}
 
-    color: #647884;
-
-    padding: 8px 15px;
-
-    border-radius: 6px;
-
-    cursor: pointer;
-
+#historyCount {
+    color: #2785bd;
+    background: #eaf5fc;
+    padding: 6px 11px;
+    border-radius: 20px;
     font-size: 11px;
+    font-weight: 600;
 }
 
-.search-type.active {
-    background: #eee7fc;
-
-    color: #7552c5;
-
-    border-color: #dcd0f4;
+#historyTable {
+    width: 100%;
 }
 
+#historyTable table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
 
-/* ==================================================
-   FOOTER
-================================================== */
+#historyTable th {
+    background: #f7f9fc;
+    color: #607586;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 14px 12px;
+}
 
-footer {
-    text-align: center;
+#historyTable td {
+    padding: 13px 12px;
+    color: #506575;
+    font-size: 11px;
+    vertical-align: middle;
+}
 
-    color: #8b9aa4;
+#historyTable tbody tr {
+    transition: background .2s ease;
+}
+
+#historyTable tbody tr:hover {
+    background: #f5f9fd;
+}
+
+#historyTable tbody tr:last-child td {
+    border-bottom: none;
+}
+
+#historyTable td:first-child {
+    color: #2785bd;
+    white-space: nowrap;
+}
+
+#historyTable td:nth-child(2) {
+    font-weight: 600;
+    color: #354b5d;
+}
+
+#historyTable td:nth-child(3) {
+    min-width: 170px;
+    line-height: 1.6;
+}
+
+#historyTable td:nth-child(4),
+#historyTable td:nth-child(5),
+#historyTable td:nth-child(6) {
+    white-space: nowrap;
+}
+
+/* Trạng thái lịch sử */
+
+#historyTable .loan-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
 
     font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
 
-    padding: 16px 0 2px;
+#historyTable .loan-status.active {
+    color: #287bb0;
+    background: #eaf5fc;
+}
+
+#historyTable .loan-status.returned {
+    color: #15976d;
+    background: #e5f7ef;
+}
+
+#historyTable .loan-status.overdue {
+    color: #d64d55;
+    background: #fff0f0;
+}
+
+/* Bảng không có dữ liệu */
+
+#historyTable .empty-module {
+    min-height: 300px;
+    padding: 30px 15px;
+}
+
+/* RESPONSIVE LỊCH SỬ */
+
+@media (max-width: 800px) {
+    #page-history .page-heading h1 {
+        font-size: 21px;
+    }
+
+    #page-history .page-heading p {
+        line-height: 1.6;
+    }
+
+    #page-history .panel-header {
+        padding: 12px 14px;
+    }
+
+    #historyTable th,
+    #historyTable td {
+        padding: 11px 10px;
+    }
+}
+
+@media (max-width: 550px) {
+    #page-history .page-heading {
+        align-items: flex-start;
+    }
+
+    #page-history .search-box-large {
+        height: 46px;
+    }
+
+    #historyTable th,
+    #historyTable td {
+        font-size: 10px;
+    }
 }
 
 
@@ -1246,10 +1143,6 @@ footer {
 
     .right-column {
         grid-template-columns: 1fr;
-    }
-
-    .top-search {
-        width: 200px;
     }
 
     .top-logo {
@@ -1472,6 +1365,953 @@ footer {
     border-color: #2785bd;
 }
 
+/* ==========================================
+   VER 2 - BOOK CATALOG / BOOK CARDS
+========================================== */
+
+.book-catalog {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+    padding: 22px;
+}
+
+/* BOOK CARD */
+.book-card {
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e7ecf3;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(24, 43, 73, .04);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(24, 43, 73, .11);
+}
+
+/* BOOK COVER */
+.book-cover {
+    position: relative;
+    height: 245px;
+    margin: 15px 15px 0;
+    padding: 22px 20px;
+    overflow: hidden;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fff;
+    box-shadow: 0 6px 15px rgba(0, 0, 0, .13);
+}
+
+.book-cover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 13px;
+    bottom: 0;
+    width: 3px;
+    background: rgba(255,255,255,.28);
+}
+
+.book-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: inherit;
+    pointer-events: none;
+}
+
+.cover-decoration {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    right: -85px;
+    top: -90px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.10);
+}
+
+.cover-category {
+    position: relative;
+    z-index: 1;
+    font-size: 9px;
+    letter-spacing: 1.8px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.cover-book-icon {
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+    text-align: center;
+}
+
+.cover-book-icon i {
+    font-size: 72px;
+    opacity: .18;
+    transform: rotate(-8deg);
+}
+
+.cover-title {
+    position: relative;
+    z-index: 1;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.35;
+    max-height: 82px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    text-shadow: 0 2px 5px rgba(0,0,0,.12);
+}
+
+.cover-author {
+    position: relative;
+    z-index: 1;
+    font-size: 11px;
+    opacity: .85;
+    margin-top: 7px;
+}
+
+.cover-bottom {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,.25);
+    font-size: 9px;
+    letter-spacing: 1px;
+    font-weight: 700;
+}
+
+/* COLOR VARIATIONS */
+.cover-0 {
+    background: linear-gradient(145deg, #183a62, #326eaa);
+}
+
+.cover-1 {
+    background: linear-gradient(145deg, #146a62, #46a58b);
+}
+
+.cover-2 {
+    background: linear-gradient(145deg, #633d84, #9872c9);
+}
+
+.cover-3 {
+    background: linear-gradient(145deg, #9b552e, #db9659);
+}
+
+.cover-4 {
+    background: linear-gradient(145deg, #34465e, #7089a9);
+}
+
+.cover-5 {
+    background: linear-gradient(145deg, #8b344c, #d16f86);
+}
+
+/* BOOK INFO */
+.book-card-body {
+    padding: 16px;
+}
+
+.book-id {
+    margin-bottom: 8px;
+    color: #8a98aa;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .6px;
+}
+
+.book-card-body h3 {
+    height: 43px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    color: #233651;
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.book-author,
+.book-publisher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    color: #77869a;
+    font-size: 11px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.book-author i,
+.book-publisher i {
+    width: 14px;
+    color: #91a2b9;
+}
+
+.book-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 13px;
+}
+
+.book-meta .book-category {
+    max-width: 75%;
+    padding: 5px 9px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #eef3ff;
+    color: #4770bb;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.book-year {
+    color: #8492a5;
+    font-size: 11px;
+}
+
+/* STOCK */
+.book-stock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px 0;
+    border-top: 1px solid #edf1f5;
+    border-bottom: 1px solid #edf1f5;
+}
+
+.book-stock > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.stock-label {
+    color: #8795a7;
+    font-size: 10px;
+}
+
+.book-stock strong {
+    color: #263a57;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.stock-status {
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.stock-status.in-stock {
+    background: #e7f7f0;
+    color: #15966d;
+}
+
+.stock-status.out-stock {
+    background: #fff0f0;
+    color: #d54e57;
+}
+
+/* CARD BUTTONS */
+.book-card-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 13px;
+}
+
+.book-card-actions button {
+    flex: 1;
+    height: 35px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.book-card-actions .btn-edit {
+    background: #eef3ff;
+    color: #3867c3;
+    border: 1px solid #e1eaff;
+}
+
+.book-card-actions .btn-edit:hover {
+    background: #dfe9ff;
+}
+
+.book-card-actions .btn-delete {
+    background: #fff1f1;
+    color: #d6535d;
+    border: 1px solid #ffe3e3;
+}
+
+.book-card-actions .btn-delete:hover {
+    background: #ffe2e2;
+}
+
+.book-card-actions button i {
+    margin-right: 5px;
+}
+
+/* EMPTY SEARCH */
+.book-empty {
+    grid-column: 1 / -1;
+    padding: 70px 20px;
+    text-align: center;
+    color: #8593a6;
+}
+
+.book-empty i {
+    margin-bottom: 15px;
+    color: #cbd5e2;
+    font-size: 48px;
+}
+
+.book-empty h3 {
+    margin-bottom: 8px;
+    color: #465a75;
+    font-size: 16px;
+}
+
+.book-empty p {
+    font-size: 12px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1400px) {
+    .book-catalog {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1000px) {
+    .book-catalog {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+        padding: 15px;
+    }
+
+    .book-cover {
+        height: 225px;
+    }
+}
+
+@media (max-width: 550px) {
+    .book-catalog {
+        grid-template-columns: 1fr;
+        padding: 12px;
+    }
+
+    .book-cover {
+        height: 260px;
+    }
+}
+
+/* ==================================================
+   DASHBOARD NGHIỆP VỤ - VERSION 3
+================================================== */
+
+.home-operations {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.home-operation-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.home-operation-header h2 {
+    font-size: 17px;
+    color: #263b4b;
+    margin-bottom: 5px;
+}
+
+.home-operation-header p {
+    font-size: 12px;
+    color: #80909e;
+}
+
+.home-refresh {
+    padding: 9px 13px;
+    border: 1px solid #dce6ee;
+    border-radius: 8px;
+    background: #fff;
+    color: #287fb4;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.home-refresh:hover {
+    background: #eff7fc;
+}
+
+.inventory-overview {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+}
+
+.inventory-item {
+    background: #fff;
+    border: 1px solid #e3eaf0;
+    border-radius: 10px;
+    padding: 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.inventory-item span {
+    font-size: 12px;
+    color: #7c8e9b;
+}
+
+.inventory-item strong {
+    font-size: 25px;
+    color: #273f53;
+}
+
+.operation-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    gap: 16px;
+}
+
+.operation-panel {
+    min-height: 340px;
+}
+
+.chart-caption {
+    font-size: 11px;
+    color: #8796a4;
+}
+
+.loan-chart {
+    height: 265px;
+    padding: 20px 18px 10px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    overflow-x: auto;
+}
+
+.chart-column {
+    min-width: 24px;
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+}
+
+.chart-bar-wrap {
+    width: 100%;
+    height: calc(100% - 30px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.chart-bar {
+    width: min(32px, 85%);
+    min-height: 3px;
+    background: linear-gradient(180deg, #55a9df, #247bb3);
+    border-radius: 6px 6px 2px 2px;
+    transition: height .3s ease;
+    position: relative;
+}
+
+.chart-bar:hover {
+    filter: brightness(.93);
+}
+
+.chart-value {
+    font-size: 10px;
+    color: #738594;
+    min-height: 12px;
+}
+
+.chart-month {
+    font-size: 10px;
+    color: #8292a0;
+    white-space: nowrap;
+}
+
+.chart-empty {
+    width: 100%;
+    align-self: center;
+    text-align: center;
+    color: #8a9aa7;
+    font-size: 12px;
+}
+
+.dashboard-alerts {
+    padding: 8px 14px;
+    max-height: 290px;
+    overflow-y: auto;
+}
+
+.dashboard-alert {
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    padding: 12px 3px;
+    border-bottom: 1px solid #edf1f4;
+}
+
+.dashboard-alert:last-child {
+    border-bottom: none;
+}
+
+.alert-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.alert-icon.danger {
+    background: #fff0ef;
+    color: #dc5d56;
+}
+
+.alert-icon.warning {
+    background: #fff5e6;
+    color: #e29a31;
+}
+
+.alert-icon.info {
+    background: #eaf4ff;
+    color: #3885c0;
+}
+
+.alert-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.alert-content strong {
+    display: block;
+    font-size: 12px;
+    color: #34495a;
+    margin-bottom: 4px;
+}
+
+.alert-content p {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #7c8b98;
+}
+
+.alert-empty {
+    padding: 35px 10px;
+    text-align: center;
+    color: #1da477;
+    font-size: 12px;
+}
+
+.alert-empty i {
+    font-size: 22px;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.recent-loans-panel {
+    margin-top: 0;
+}
+
+.recent-loans {
+    overflow-x: auto;
+}
+
+.recent-loan-row {
+    display: grid;
+    grid-template-columns: 1.1fr 1.3fr 1.7fr .9fr;
+    gap: 12px;
+    align-items: center;
+    padding: 13px 16px;
+    border-bottom: 1px solid #edf1f4;
+    min-width: 600px;
+}
+
+.recent-loan-row:last-child {
+    border-bottom: none;
+}
+
+.recent-loan-row.header {
+    background: #fafcfe;
+    color: #80909e;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.recent-loan-row:not(.header) {
+    font-size: 11px;
+    color: #475c6e;
+}
+
+.recent-loan-book {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.loan-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.loan-status.active {
+    color: #287bb0;
+    background: #eaf5fc;
+}
+
+.loan-status.returned {
+    color: #15976d;
+    background: #e5f7ef;
+}
+
+.loan-status.overdue {
+    color: #d64d55;
+    background: #fff0f0;
+}
+
+@media (max-width: 1100px) {
+    .inventory-overview {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .operation-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .home-operation-header {
+        align-items: flex-start;
+    }
+
+    .home-refresh {
+        font-size: 11px;
+        padding: 8px;
+    }
+
+    .inventory-item {
+        padding: 13px;
+    }
+
+    .inventory-item strong {
+        font-size: 22px;
+    }
+
+    .loan-chart {
+        gap: 6px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+
+/* ==================================================
+   KHÔI PHỤC BỐ CỤC 2 CỘT & THẺ TRÍCH DẪN (QUOTE-CARD)
+================================================== */
+
+.middle-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2.1fr) minmax(290px, .9fr);
+    gap: 16px;
+}
+
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.system-row {
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 15px;
+    border-bottom: 1px solid #edf1f4;
+    font-size: 11px;
+}
+
+.system-row > i {
+    width: 20px;
+    color: #3b6079;
+}
+
+.system-row span {
+    flex: 1;
+    color: #667b88;
+}
+
+.system-row strong {
+    color: #263d4d;
+}
+
+.quote-card {
+    min-height: 127px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 15px 13px 19px;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid #e2def3;
+    background: linear-gradient(110deg, #f2edff, #eaf2ff);
+}
+
+.quote-text {
+    max-width: 185px;
+}
+
+.quote-text p {
+    color: #4f6071;
+    font-size: 12px;
+    line-height: 1.65;
+    font-style: italic;
+}
+
+.books-picture {
+    width: 150px;
+    height: 115px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.books-picture svg {
+    width: 150px;
+    height: auto;
+    display: block;
+}
+
+footer {
+    text-align: center;
+    color: #8b9aa4;
+    font-size: 10px;
+    padding: 16px 0 2px;
+}
+
+@media (max-width: 1100px) {
+    .middle-grid {
+        grid-template-columns: 1fr;
+    }
+    .right-column {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 800px) {
+    .right-column {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ================= ĐỒNG BỘ NÚT THAO TÁC (SỬA / XÓA / TRẢ / GIA HẠN) ================= */
+.action-buttons,
+.table-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.action-btn,
+.btn-icon,
+td button {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #f1f5f9;
+    color: #475569;
+}
+
+/* Nút có kèm chữ (Gia hạn, Trả) tự giãn chiều rộng ôm trọn chữ */
+td button.btn-text-icon,
+.action-buttons .btn-text-icon {
+    width: auto !important;
+    min-width: max-content !important;
+    padding: 0 12px !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    font-weight: 600 !important;
+}
+
+.action-btn:hover,
+.btn-icon:hover,
+td button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+}
+
+/* Nút Sửa (Xanh dương) */
+.action-btn.edit,
+.btn-edit,
+td button[title*="Sửa"],
+td button[data-action="edit"] {
+    background: #e0f2fe;
+    color: #0284c7;
+}
+.action-btn.edit:hover,
+.btn-edit:hover,
+td button[title*="Sửa"]:hover,
+td button[data-action="edit"]:hover {
+    background: #0284c7;
+    color: #ffffff;
+}
+
+/* Nút Xóa (Đỏ hồng) */
+.action-btn.delete,
+.btn-delete,
+td button[title*="Xóa"],
+td button[data-action="delete"] {
+    background: #fee2e2;
+    color: #dc2626;
+}
+.action-btn.delete:hover,
+.btn-delete:hover,
+td button[title*="Xóa"]:hover,
+td button[data-action="delete"]:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+/* Nút Trả sách / Xác nhận (Xanh ngọc) */
+.action-btn.return,
+.btn-return,
+td button[title*="Trả"],
+td button[data-action="return"] {
+    background: #dcfce7;
+    color: #16a34a;
+}
+.action-btn.return:hover,
+.btn-return:hover,
+td button[title*="Trả"]:hover,
+td button[data-action="return"]:hover {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+/* Nút Gia hạn (Vàng cam) */
+.action-btn.renew,
+.btn-renew,
+td button[title*="Gia hạn"],
+td button[data-action="renew"] {
+    background: #fef3c7;
+    color: #d97706;
+}
+.action-btn.renew:hover,
+.btn-renew:hover,
+td button[title*="Gia hạn"]:hover,
+td button[data-action="renew"]:hover {
+    background: #d97706;
+    color: #ffffff;
+}
+
+/* ================= BADGE LOẠI ĐỘC GIẢ & TRẠNG THÁI ================= */
+.badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.badge-pill::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Loại độc giả */
+.badge-student {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+.badge-lecturer {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+.badge-guest {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* Trạng thái hoạt động / phiếu mượn */
+.badge-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+.badge-warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+.badge-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+.badge-neutral {
+    background: #f1f5f9;
+    color: #475569;
+}
 /* Khi thẻ đang được chọn c2
 .borrow-info.active-filter {
     filter: brightness(0.88);
