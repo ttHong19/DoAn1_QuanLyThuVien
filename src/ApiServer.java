@@ -12,7 +12,7 @@ public class ApiServer {
     public static void main(String[] args) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
 
-        // 1. API SÁCH
+        // 1. API SÁCH (kèm giaSach & maTheLoai)
         server.createContext("/api/books", exchange -> {
             if (handleCors(exchange)) return;
             String method = exchange.getRequestMethod();
@@ -23,19 +23,29 @@ public class ApiServer {
             } else if ("POST".equalsIgnoreCase(method)) {
                 sendJson(exchange, 200, Sach.add(
                     getVal(body, "id"), getVal(body, "name"), getVal(body, "author"),
-                    getVal(body, "publisher"), getInt(body, "year"), getVal(body, "category"), getInt(body, "quantity")
+                    getVal(body, "publisher"), getInt(body, "year"), getVal(body, "category"),
+                    getInt(body, "quantity"), getDouble(body, "price")
                 ));
             } else if ("PUT".equalsIgnoreCase(method)) {
                 sendJson(exchange, 200, Sach.update(
                     getVal(body, "id"), getVal(body, "name"), getVal(body, "author"),
-                    getVal(body, "publisher"), getInt(body, "year"), getVal(body, "category"), getInt(body, "quantity")
+                    getVal(body, "publisher"), getInt(body, "year"), getVal(body, "category"),
+                    getInt(body, "quantity"), getDouble(body, "price")
                 ));
             } else if ("DELETE".equalsIgnoreCase(method)) {
                 sendJson(exchange, 200, Sach.delete(getQueryParam(exchange, "id")));
             }
         });
 
-        // 2. API ĐỘC GIẢ
+        // 2. API THỂ LOẠI
+        server.createContext("/api/categories", exchange -> {
+            if (handleCors(exchange)) return;
+            if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                sendJson(exchange, 200, Sach.getCategoriesJson());
+            }
+        });
+
+        // 3. API ĐỘC GIẢ
         server.createContext("/api/readers", exchange -> {
             if (handleCors(exchange)) return;
             String method = exchange.getRequestMethod();
@@ -58,7 +68,7 @@ public class ApiServer {
             }
         });
 
-        // 3. API MƯỢN - TRẢ (phieumuon + chitietmuon)
+        // 4. API MƯỢN - TRẢ (hỗ trợ trả một phần & tự động tính phạt quá hạn)
         server.createContext("/api/loans", exchange -> {
             if (handleCors(exchange)) return;
             String method = exchange.getRequestMethod();
@@ -69,40 +79,113 @@ public class ApiServer {
             } else if ("POST".equalsIgnoreCase(method)) {
                 sendJson(exchange, 200, PhieuMuon.add(
                     getVal(body, "id"), getVal(body, "readerId"), getVal(body, "bookId"),
-                    getInt(body, "quantity"), getVal(body, "borrowDate"), getVal(body, "dueDate")
+                    getInt(body, "quantity"), getVal(body, "borrowDate"), getVal(body, "dueDate"), getInt(body, "maNV")
                 ));
             } else if ("PUT".equalsIgnoreCase(method)) {
-                sendJson(exchange, 200, PhieuMuon.returnBook(getVal(body, "id"), getVal(body, "returnDate")));
+                sendJson(exchange, 200, PhieuMuon.returnBook(
+                    getVal(body, "id"), getVal(body, "returnDate"),
+                    getInt(body, "returnQty"), getInt(body, "finePerDay"), getInt(body, "maNV")
+                ));
             } else if ("DELETE".equalsIgnoreCase(method)) {
                 sendJson(exchange, 200, PhieuMuon.delete(getQueryParam(exchange, "id")));
             }
         });
 
-        // 4. API TÁC GIẢ
-        server.createContext("/api/authors", exchange -> {
+        // 5. API GIA HẠN MƯỢN
+        server.createContext("/api/loans/extend", exchange -> {
             if (handleCors(exchange)) return;
-            if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                sendJson(exchange, 200, Tacgia.getAllJson());
+            if ("PUT".equalsIgnoreCase(exchange.getRequestMethod()) || "POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                sendJson(exchange, 200, PhieuMuon.extendLoan(
+                    getVal(body, "id"), getVal(body, "newDueDate"), getInt(body, "maNV"), getVal(body, "note")
+                ));
             }
         });
 
-        // 5. API CHI TIẾT MƯỢN
-        server.createContext("/api/loan-details", exchange -> {
+        // 6. API XỬ PHẠT QUÁ HẠN
+        server.createContext("/api/fines", exchange -> {
+            if (handleCors(exchange)) return;
+            String method = exchange.getRequestMethod();
+            if ("GET".equalsIgnoreCase(method)) {
+                sendJson(exchange, 200, PhieuMuon.getFinesJson());
+            } else if ("PUT".equalsIgnoreCase(method)) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                sendJson(exchange, 200, PhieuMuon.updateFineStatus(getInt(body, "id"), getVal(body, "status")));
+            }
+        });
+
+        // 7. API NHẬT KÝ MƯỢN - GIA HẠN - TRẢ NHIỀU LẦN
+        server.createContext("/api/history-logs", exchange -> {
             if (handleCors(exchange)) return;
             if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                sendJson(exchange, 200, Chitietmuon.getAllJson());
+                sendJson(exchange, 200, PhieuMuon.getHistoryLogsJson());
+            }
+        });
+
+        // 8. API TÁC GIẢ & CHI TIẾT MƯỢN
+        server.createContext("/api/authors", exchange -> {
+            if (handleCors(exchange)) return;
+            if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) sendJson(exchange, 200, Tacgia.getAllJson());
+        });
+
+        server.createContext("/api/loan-details", exchange -> {
+            if (handleCors(exchange)) return;
+            if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) sendJson(exchange, 200, Chitietmuon.getAllJson());
+        });
+
+        // 9. API ĐĂNG NHẬP, ĐỔI MẬT KHẨU & NHÂN VIÊN / THỦ THƯ
+        server.createContext("/api/login", exchange -> {
+            if (handleCors(exchange)) return;
+            if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                String resJson = User.login(getVal(body, "username"), getVal(body, "password"));
+                sendJson(exchange, resJson.contains("\"success\":true") ? 200 : 401, resJson);
+            }
+        });
+
+        server.createContext("/api/change-password", exchange -> {
+            if (handleCors(exchange)) return;
+            if ("PUT".equalsIgnoreCase(exchange.getRequestMethod())) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                String resJson = User.changePassword(getVal(body, "username"), getVal(body, "oldPassword"), getVal(body, "newPassword"));
+                sendJson(exchange, resJson.contains("\"success\":true") ? 200 : 400, resJson);
+            }
+        });
+
+        server.createContext("/api/staff", exchange -> {
+            if (handleCors(exchange)) return;
+            String role = exchange.getRequestHeaders().getFirst("X-Role");
+            if (!"ADMIN".equalsIgnoreCase(role)) {
+                sendJson(exchange, 403, "{\"success\":false,\"message\":\"Chỉ Quản trị viên (ADMIN) mới có quyền quản lý thủ thư!\"}");
+                return;
+            }
+
+            String method = exchange.getRequestMethod();
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            if ("GET".equalsIgnoreCase(method)) {
+                sendJson(exchange, 200, User.getAllJson());
+            } else if ("POST".equalsIgnoreCase(method)) {
+                sendJson(exchange, 200, User.add(
+                    getVal(body, "name"), getVal(body, "username"), getVal(body, "password"),
+                    getVal(body, "email"), getVal(body, "phone"), getVal(body, "role")
+                ));
+            } else if ("PUT".equalsIgnoreCase(method)) {
+                sendJson(exchange, 200, User.update(
+                    getInt(body, "id"), getVal(body, "name"), getVal(body, "email"),
+                    getVal(body, "phone"), getVal(body, "role"), getVal(body, "status")
+                ));
             }
         });
 
         server.setExecutor(null);
         server.start();
-        System.out.println("Backend API dang chay tai: http://localhost:8080 (Books & Readers)");
+        System.out.println("Backend API Full Feature dang chay tai: http://localhost:8080");
     }
 
     private static boolean handleCors(HttpExchange exchange) throws IOException {
         exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
         exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-        exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
+        exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type, X-Role");
         if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
             exchange.sendResponseHeaders(204, -1);
             return true;
@@ -126,11 +209,19 @@ public class ApiServer {
     }
 
     private static int getInt(String json, String key) {
-        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)");
+        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*(-?\\d+)");
         Matcher m = p.matcher(json);
         if (m.find()) return Integer.parseInt(m.group(1));
         String strVal = getVal(json, key);
         return strVal.isEmpty() ? 0 : Integer.parseInt(strVal);
+    }
+
+    private static double getDouble(String json, String key) {
+        Pattern p = Pattern.compile("\"" + key + "\"\\s*:\\s*([0-9.]+)");
+        Matcher m = p.matcher(json);
+        if (m.find()) return Double.parseDouble(m.group(1));
+        String strVal = getVal(json, key);
+        return strVal.isEmpty() ? 0.0 : Double.parseDouble(strVal);
     }
 
     private static String getQueryParam(HttpExchange exchange, String key) {
