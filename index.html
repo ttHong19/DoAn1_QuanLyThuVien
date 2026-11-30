@@ -6,11 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý thư viện</title>
 
-    <link rel="icon" type="image/png" sizes="32x32" href="LOGO/icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icon.png">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    
-    <link rel="stylesheet" href="frontend/style.css">
+
+    <script>
+        if (sessionStorage.getItem("lib_logged_in") !== "true") {
+            window.location.replace("login.html");
+        }
+    </script>
+
+    <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
@@ -19,7 +25,7 @@
         <!-- SIDEBAR -->
         <aside class="sidebar">
             <div class="logo">
-                <img src="LOGO/H_logo.png" alt="Logo thư viện">
+                <img src="H_logo.png" alt="Logo thư viện">
             </div>
 
             <nav class="menu">
@@ -46,9 +52,14 @@
                     <i class="fa-solid fa-chevron-right arrow"></i>
                 </a>
 
-                <a href="#" class="menu-item" data-page="search">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    <span>Tra cứu</span>
+                <a href="#" class="menu-item" data-page="history">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>Lịch sử mượn - trả</span>
+                    <i class="fa-solid fa-chevron-right arrow"></i>
+                </a>
+                <a href="#" class="menu-item" data-page="staff" id="menuStaffItem">
+                    <i class="fa-solid fa-user-tie"></i>
+                    <span>Nhân viên / Thủ thư</span>
                     <i class="fa-solid fa-chevron-right arrow"></i>
                 </a>
             </nav>
@@ -59,39 +70,20 @@
 
             <!-- TOPBAR -->
             <header class="topbar">
+
                 <div class="top-left">
                     <button class="menu-toggle" id="menuToggle" type="button">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-
-                    <div class="top-search" id="topSearchBox">
-                        <i class="fa-solid fa-magnifying-glass" id="topSearchIcon"></i>
-
-                        <input type="text" id="topSearchInput" placeholder="Tìm nhanh sách, độc giả..."
-                            autocomplete="off">
-
-                        <div class="top-search-menu" id="topSearchMenu">
-                            <div class="top-search-title">Tìm nhanh</div>
-
-                            <button type="button" data-top-search-type="books">
-                                <i class="fa-solid fa-book"></i>
-                                Tìm sách
-                            </button>
-
-                            <button type="button" data-top-search-type="readers">
-                                <i class="fa-solid fa-users"></i>
-                                Tìm độc giả
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="top-logo">
-                    <img src="LOGO/Favicion.png" alt="Logo thư viện">
+                    <img src="Favicion.png" alt="Logo thư viện">
                     <span>Sách tốt</span>
                 </div>
 
                 <div class="admin-area">
+
                     <button class="notification" id="notificationBell" type="button">
                         <i class="fa-solid fa-bell"></i>
                         <span class="notification-dot"></span>
@@ -106,6 +98,7 @@
                         <i class="fa-solid fa-chevron-down"></i>
 
                         <div class="admin-dropdown" id="adminDropdown">
+
                             <a href="#" data-page-link="account">
                                 <i class="fa-solid fa-user"></i>
                                 Thông tin tài khoản
@@ -118,13 +111,15 @@
 
                             <div class="dropdown-line"></div>
 
-                            <a href="#" class="logout" id="logoutButton">
+                            <a href="login.html" class="logout" id="logoutButton">
                                 <i class="fa-solid fa-right-from-bracket"></i>
                                 Đăng xuất
                             </a>
+
                         </div>
                     </div>
                 </div>
+
             </header>
 
             <!-- CONTENT -->
@@ -200,6 +195,97 @@
                             </a>
                         </div>
                     </div>
+
+                    <!-- DASHBOARD NGHIỆP VỤ: chèn sau stats-grid -->
+                    <section class="home-operations">
+
+                        <div class="home-operation-header">
+                            <div>
+                                <h2>Tổng quan hoạt động thư viện</h2>
+                                <p id="dashboardDate">Theo dõi hoạt động thư viện</p>
+                            </div>
+
+                            <button class="home-refresh" id="dashboardRefresh">
+                                <i class="fa-solid fa-rotate"></i> Làm mới dữ liệu
+                            </button>
+                        </div>
+
+                        <!-- Chỉ số kho sách -->
+                        <div class="inventory-overview">
+                            <div class="inventory-item">
+                                <span>Tổng số bản sách</span>
+                                <strong id="dashTotalCopies">0</strong>
+                            </div>
+
+                            <div class="inventory-item">
+                                <span>Đang được mượn</span>
+                                <strong id="dashBorrowedCopies">0</strong>
+                            </div>
+
+                            <div class="inventory-item">
+                                <span>Có thể cho mượn</span>
+                                <strong id="dashAvailableCopies">0</strong>
+                            </div>
+
+                            <div class="inventory-item">
+                                <span>Đầu sách hết kho</span>
+                                <strong id="dashOutOfStock">0</strong>
+                            </div>
+                        </div>
+
+                        <div class="operation-grid">
+
+                            <!-- Biểu đồ mượn -->
+                            <div class="panel operation-panel">
+                                <div class="panel-header">
+                                    <h2>
+                                        <i class="fa-solid fa-chart-column"></i>
+                                        Thống kê mượn sách
+                                    </h2>
+                                    <span class="chart-caption">12 tháng gần nhất</span>
+                                </div>
+
+                                <div class="loan-chart" id="loanChart">
+                                    <!-- JS tự render biểu đồ -->
+                                </div>
+                            </div>
+
+                            <!-- Cảnh báo nghiệp vụ -->
+                            <div class="panel operation-panel">
+                                <div class="panel-header">
+                                    <h2>
+                                        <i class="fa-solid fa-triangle-exclamation"></i>
+                                        Cần xử lý
+                                    </h2>
+                                    <span id="alertCount" class="alert-count">0</span>
+                                </div>
+
+                                <div class="dashboard-alerts" id="dashboardAlerts">
+                                    <!-- JS tự render cảnh báo -->
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Mượn sách gần đây -->
+                        <div class="panel recent-loans-panel">
+                            <div class="panel-header">
+                                <h2>
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                    Phiếu mượn gần đây
+                                </h2>
+
+                                <a href="#" data-page-link="borrow">
+                                    Xem tất cả <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </div>
+
+                            <div class="recent-loans" id="recentLoans">
+                                <!-- JS tự render -->
+                            </div>
+                        </div>
+
+                    </section>
 
                     <div class="middle-grid">
                         <div class="panel loan-panel">
@@ -449,59 +535,114 @@
 
                         <div id="loanTable"></div>
                     </div>
+
+                    <div class="panel module-panel" style="margin-top: 18px; min-height: auto;">
+                        <div class="panel-header">
+                            <h2>
+                                <i class="fa-solid fa-file-invoice-dollar" style="color:#dc6262"></i>
+                                DANH SÁCH XỬ PHẠT QUÁ HẠN
+                            </h2>
+                            <span class="record-count" id="fineCount">0 phiếu phạt</span>
+                        </div>
+                        <div id="fineTable"></div>
+                    </div>
                 </div>
 
-                <!-- TRA CỨU -->
-                <div class="page" id="page-search">
+                <!-- LỊCH SỬ MƯỢN - TRẢ -->
+                <div class="page" id="page-history">
+
                     <div class="page-heading">
                         <div class="heading-icon purple-icon">
-                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <i class="fa-solid fa-clock-rotate-left"></i>
                         </div>
+
                         <div>
-                            <h1>Tra cứu</h1>
-                            <p>Tìm kiếm thông tin sách và độc giả.</p>
+                            <h1>Lịch sử mượn - trả</h1>
+                            <p>Theo dõi toàn bộ giao dịch mượn sách, thời hạn trả và tình trạng phiếu.</p>
                         </div>
                     </div>
 
+                    <!-- THANH TÌM KIẾM -->
                     <div class="search-box-large">
                         <i class="fa-solid fa-magnifying-glass"></i>
 
-                        <input type="text" id="searchInput" placeholder="Nhập tên sách, mã sách hoặc tên độc giả...">
-
-                        <button id="searchButton" type="button">
-                            Tìm kiếm
-                        </button>
+                        <input type="text" id="historySearch" placeholder="Tìm mã phiếu, tên độc giả, tên sách...">
                     </div>
 
-                    <div class="search-options">
-                        <button class="search-type active" type="button">
-                            <i class="fa-solid fa-book"></i>
-                            Sách
-                        </button>
-
-                        <button class="search-type" type="button">
-                            <i class="fa-solid fa-user"></i>
-                            Độc giả
-                        </button>
-                    </div>
-
+                    <!-- DANH SÁCH LỊCH SỬ -->
                     <div class="panel module-panel">
+
                         <div class="panel-header">
                             <h2>
-                                <i class="fa-solid fa-list"></i>
-                                KẾT QUẢ TRA CỨU
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                                DANH SÁCH MƯỢN - TRẢ
                             </h2>
+
+                            <span id="historyCount" class="book-count">
+                                0 phiếu mượn
+                            </span>
                         </div>
 
-                        <div id="searchResults" class="empty-module">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            <h3>Chưa có kết quả</h3>
-                            <p>Nhập thông tin cần tìm kiếm ở phía trên.</p>
+                        <div id="historyTable" class="table-container">
+                            <div class="empty-module">
+                                <i class="fa-solid fa-book-open"></i>
+                                <h3>Chưa có dữ liệu</h3>
+                                <p>Lịch sử mượn - trả sẽ hiển thị tại đây.</p>
+                            </div>
                         </div>
+
+                    </div>
+
+                    <!-- NHẬT KÝ HOẠT ĐỘNG CHI TIẾT (MƯỢN / GIA HẠN / TRẢ NHIỀU LẦN) -->
+                    <div class="panel module-panel" style="margin-top: 18px; min-height: auto;">
+                        <div class="panel-header">
+                            <h2>
+                                <i class="fa-solid fa-list-ul"></i>
+                                NHẬT KÝ GIA HẠN & TRẢ NHIỀU LẦN
+                            </h2>
+                            <span id="logCount" class="book-count">0 lượt thao tác</span>
+                        </div>
+                        <div id="historyLogTable" class="table-container"></div>
                     </div>
                 </div>
 
-<!-- THÔNG TIN TÀI KHOẢN -->
+                <!-- QUẢN LÝ NHÂN VIÊN / THỦ THƯ -->
+                <div class="page" id="page-staff">
+                    <div class="page-heading">
+                        <div class="heading-icon blue-icon">
+                            <i class="fa-solid fa-user-tie"></i>
+                        </div>
+                        <div>
+                            <h1>Nhân viên & Thủ thư</h1>
+                            <p>Quản lý tài khoản đăng nhập, vai trò và trạng thái hoạt động của nhân viên.</p>
+                        </div>
+                    </div>
+
+                    <div class="module-toolbar">
+                        <div class="module-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="staffSearch" placeholder="Tìm kiếm nhân viên, tên đăng nhập...">
+                        </div>
+
+                        <button class="btn-primary" id="addStaffButton" type="button">
+                            <i class="fa-solid fa-user-plus"></i>
+                            Thêm nhân viên
+                        </button>
+                    </div>
+
+                    <div class="panel module-panel" style="min-height: auto;">
+                        <div class="panel-header">
+                            <h2>
+                                <i class="fa-solid fa-users-gear"></i>
+                                DANH SÁCH NHÂN VIÊN / THỦ THƯ
+                            </h2>
+                            <span class="record-count" id="staffCount">0 nhân viên</span>
+                        </div>
+                        <div id="staffTable"></div>
+                    </div>
+                </div>
+
+                <!-- THÔNG TIN TÀI KHOẢN -->
                 <div class="page" id="page-account">
                     <div class="page-heading">
                         <div class="heading-icon blue-icon">
@@ -558,8 +699,13 @@
                                     <label>Xác nhận mật khẩu mới</label>
                                     <input type="password" id="confirmPassword" minlength="4" required>
                                 </div>
-                                <button type="submit" class="btn-primary green-button" style="margin-top: 8px; width: fit-content;">
+                                <button type="submit" class="btn-primary green-button"
+                                    style="margin-top: 8px; width: fit-content;">
                                     <i class="fa-solid fa-shield-halved"></i> Cập nhật mật khẩu
+                                </button>
+                                <button type="button" id="forgotPassInApp"
+                                    style="background: none; border: none; color: #315b91; cursor: pointer; text-decoration: underline; font-size: 14px;">
+                                    Quên mật khẩu?
                                 </button>
                             </form>
                         </div>
@@ -615,7 +761,8 @@
         </main>
     </div>
 
-    <script src="frontend/script.js"></script>
+    <script src="script.js"></script>
+    <script src="auth.js"></script>
 </body>
 
 </html>
