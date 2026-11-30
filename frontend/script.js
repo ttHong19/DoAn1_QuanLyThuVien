@@ -1,55 +1,167 @@
 "use strict";
 
 /* =====================================================
-   1. ket noi voi bang sach mysql
+   1. CẤU HÌNH API KẾT NỐI BACKEND JAVA
 ===================================================== */
 
+const BASE_API =
+  window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1"
+    ? "http://localhost:8080"
+    : "https://waters-polo-entries-health.trycloudflare.com";
+
+const API_BOOKS = `${BASE_API}/api/books`;
+const API_CATEGORIES = `${BASE_API}/api/categories`;
+const API_READERS = `${BASE_API}/api/readers`;
+const API_LOANS = `${BASE_API}/api/loans`;
+const API_LOANS_EXTEND = `${BASE_API}/api/loans/extend`;
+const API_FINES = `${BASE_API}/api/fines`;
+const API_HISTORY_LOGS = `${BASE_API}/api/history-logs`;
+const API_AUTHORS = `${BASE_API}/api/authors`;
+const API_LOAN_DETAILS = `${BASE_API}/api/loan-details`;
+const API_STAFF = `${BASE_API}/api/staff`;
+
 let books = [];
+let categories = [];
+let readers = [];
+let loans = [];
+let fines = [];
+let historyLogs = [];
+let authors = [];
+let loanDetails = [];
+let staffList = [];
+let loanFilter = "all";
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+/* =====================================================
+   2. HÀM HỖ TRỢ
+===================================================== */
+
+function escapeHTML(value) {
+  const amp = String.fromCharCode(38);
+  return String(value ?? "")
+    .replace(/&/g, amp + "amp;")
+    .replace(/</g, amp + "lt;")
+    .replace(/>/g, amp + "gt;")
+    .replace(/"/g, amp + "quot;")
+    .replace(/'/g, amp + "#39;");
+}
+
+function getCurrentStaffId() {
+  return Number(sessionStorage.getItem("lib_staff_id") || 1);
+}
+
+function getFineRate() {
+  const s = JSON.parse(localStorage.getItem("lib_settings") || "{}");
+  return Number(s.finePerDay || 5000);
+}
+
+function formatMoney(val) {
+  return Number(val || 0).toLocaleString("vi-VN") + " đ";
+}
+
+function today() {
+  const date = new Date();
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
+}
+
+function generateAutoId(prefix, list) {
+  const datePart = today().replaceAll("-", "");
+  const pattern = `${prefix}-${datePart}-`;
+
+  let maxStt = 0;
+  list.forEach((item) => {
+    const id = String(item.id || "");
+    if (id.startsWith(pattern)) {
+      const stt = parseInt(id.slice(pattern.length), 10);
+      if (!isNaN(stt) && stt > maxStt) {
+        maxStt = stt;
+      }
+    }
+  });
+
+  const nextStt = String(maxStt + 1).padStart(3, "0");
+  return `${pattern}${nextStt}`;
+}
+
+function addDays(dateStr, days) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() + days);
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function notify(message, success = true) {
+  let toast = $("#libraryToast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "libraryToast";
+    document.body.appendChild(toast);
+  }
+
+  Object.assign(toast.style, {
+    position: "fixed",
+    right: "24px",
+    bottom: "24px",
+    padding: "14px 20px",
+    borderRadius: "9px",
+    color: "#fff",
+    background: success ? "#198754" : "#dc3545",
+    boxShadow: "0 6px 24px #0002",
+    zIndex: "30000",
+    fontSize: "14px",
+  });
+
+  toast.textContent = message;
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => toast.remove(), 3000);
+}
+
+/* =====================================================
+   3. KẾT NỐI DỮ LIỆU MYSQL QUA API JAVA
+===================================================== */
 
 async function fetchBooks() {
   try {
     const res = await fetch(API_BOOKS);
     books = await res.json();
     renderBooks();
+    renderLoanHistory();
     updateDashboard();
   } catch (err) {
     console.error(err);
     notify("Chưa kết nối được Backend Java (cổng 8080)!", false);
   }
 }
-/* =====================================================
-   2. ket noi voi bang doc gia mysql
-===================================================== */
-// const API_LOANS = "http://localhost:8080/api/loans";
-const BASE_API =
-  window.location.hostname === "localhost" ||
-  window.location.hostname === "127.0.0.1"
-    ? "http://localhost:8080"
-    : "https://video-chronicles-accessing-retain.trycloudflare.com";
 
-const API_BOOKS = `${BASE_API}/api/books`;
-const API_READERS = `${BASE_API}/api/readers`;
-const API_LOANS = `${BASE_API}/api/loans`;
-const API_AUTHORS = `${BASE_API}/api/authors`;
-const API_LOAN_DETAILS = `${BASE_API}/api/loan-details`;
-
-let readers = [];
+async function fetchCategories() {
+  try {
+    const res = await fetch(API_CATEGORIES);
+    categories = await res.json();
+  } catch (err) {
+    console.error("Lỗi tải danh sách thể loại:", err);
+  }
+}
 
 async function fetchReaders() {
   try {
     const res = await fetch(API_READERS);
     readers = await res.json();
     renderReaders();
+    renderLoanHistory();
     updateDashboard();
   } catch (err) {
     console.error("Lỗi tải danh sách độc giả:", err);
   }
 }
-
-let loans = [];
-let loanFilter = "all";
-
-let authors = [];
 
 async function fetchAuthors() {
   try {
@@ -65,13 +177,33 @@ async function fetchLoans() {
     const res = await fetch(API_LOANS);
     loans = await res.json();
     renderLoans();
+    renderLoanHistory();
     updateDashboard();
   } catch (err) {
     console.error("Lỗi tải danh sách phiếu mượn:", err);
   }
 }
 
-let loanDetails = [];
+async function fetchFines() {
+  try {
+    const res = await fetch(API_FINES);
+    fines = await res.json();
+    renderFines();
+    updateDashboard();
+  } catch (err) {
+    console.error("Lỗi tải danh sách phiếu phạt:", err);
+  }
+}
+
+async function fetchHistoryLogs() {
+  try {
+    const res = await fetch(API_HISTORY_LOGS);
+    historyLogs = await res.json();
+    renderHistoryLogs();
+  } catch (err) {
+    console.error("Lỗi tải nhật ký mượn trả:", err);
+  }
+}
 
 async function fetchLoanDetails() {
   try {
@@ -80,6 +212,21 @@ async function fetchLoanDetails() {
     renderDashboardLoanDetails();
   } catch (err) {
     console.error("Lỗi tải chi tiết mượn:", err);
+  }
+}
+
+async function fetchStaff() {
+  try {
+    const res = await fetch(API_STAFF, {
+      headers: {
+        "X-Role": sessionStorage.getItem("lib_role") || "THUTHU",
+      },
+    });
+    if (!res.ok) return;
+    staffList = await res.json();
+    renderStaff();
+  } catch (err) {
+    console.error("Lỗi tải danh sách nhân viên:", err);
   }
 }
 
@@ -129,92 +276,8 @@ function renderDashboardLoanDetails() {
     .join("");
 }
 
-const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-
 /* =====================================================
-   2. HÀM HỖ TRỢ
-===================================================== */
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[char],
-  );
-}
-
-function today() {
-  const date = new Date();
-  const offset = date.getTimezoneOffset();
-  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 10);
-}
-
-function generateAutoId(prefix, list) {
-  const datePart = today().replaceAll("-", ""); // VD: "20261117"
-  const pattern = `${prefix}-${datePart}-`;
-
-  let maxStt = 0;
-  list.forEach((item) => {
-    const id = String(item.id || "");
-    if (id.startsWith(pattern)) {
-      const stt = parseInt(id.slice(pattern.length), 10);
-      if (!isNaN(stt) && stt > maxStt) {
-        maxStt = stt;
-      }
-    }
-  });
-
-  const nextStt = String(maxStt + 1).padStart(3, "0"); // 1 -> "001", 2 -> "002"
-  return `${pattern}${nextStt}`;
-}
-
-function addDays(dateStr, days) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  date.setDate(date.getDate() + days);
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-function notify(message, success = true) {
-  let toast = $("#libraryToast");
-
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.id = "libraryToast";
-    document.body.appendChild(toast);
-  }
-
-  Object.assign(toast.style, {
-    position: "fixed",
-    right: "24px",
-    bottom: "24px",
-    padding: "14px 20px",
-    borderRadius: "9px",
-    color: "#fff",
-    background: success ? "#198754" : "#dc3545",
-    boxShadow: "0 6px 24px #0002",
-    zIndex: "30000",
-    fontSize: "14px",
-  });
-
-  toast.textContent = message;
-
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => toast.remove(), 2800);
-}
-
-/* =====================================================
-   3. CHUYỂN TRANG - SIDEBAR - XEM CHI TIẾT
+   4. CHUYỂN TRANG - SIDEBAR - XEM CHI TIẾT
 ===================================================== */
 
 const pageTitles = {
@@ -222,7 +285,8 @@ const pageTitles = {
   books: "Quản lý sách",
   readers: "Quản lý độc giả",
   borrow: "Mượn - Trả",
-  search: "Tra cứu",
+  history: "Lịch sử mượn - trả",
+  staff: "Nhân viên & Thủ thư",
   account: "Thông tin tài khoản",
   settings: "Cài đặt",
 };
@@ -239,12 +303,10 @@ function showPage(pageName) {
   });
 
   const title = $("#topTitle");
-
   if (title) {
     title.textContent = pageTitles[pageName];
   }
 
-  // Đóng menu trên thiết bị di động sau khi chọn trang
   if (window.innerWidth <= 800) {
     $(".sidebar")?.classList.remove("open");
   }
@@ -253,7 +315,7 @@ function showPage(pageName) {
 }
 
 /* =====================================================
-   4. THỐNG KÊ TRANG CHỦ
+   5. THỐNG KÊ TRANG CHỦ & DASHBOARD NGHIỆP VỤ
 ===================================================== */
 
 function updateDashboard() {
@@ -261,9 +323,7 @@ function updateDashboard() {
     (sum, book) => sum + Number(book.quantity || 0),
     0,
   );
-
   const totalReaders = readers.length;
-
   const activeLoans = loans.filter((loan) => loan.status === "Đang mượn");
 
   const borrowedBooks = activeLoans.reduce(
@@ -274,7 +334,6 @@ function updateDashboard() {
   );
 
   const returnedLoans = loans.filter((loan) => loan.status === "Đã trả");
-
   const returnedBooks = returnedLoans.reduce(
     (sum, loan) =>
       sum +
@@ -298,10 +357,258 @@ function updateDashboard() {
     const element = $("#" + id);
     if (element) element.textContent = value;
   });
+
+  renderDashboardOperations();
+}
+
+function renderDashboardOperations() {
+  const now = new Date();
+  const todayStr = today();
+
+  const dateElement = $("#dashboardDate");
+  if (dateElement) {
+    dateElement.textContent = now.toLocaleDateString("vi-VN", {
+      weekday: "long",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  }
+
+  const borrowedByBook = {};
+  loans
+    .filter((loan) => loan.status === "Đang mượn")
+    .forEach((loan) => {
+      (loan.items || []).forEach((item) => {
+        borrowedByBook[item.bookId] =
+          (borrowedByBook[item.bookId] || 0) + Number(item.quantity || 0);
+      });
+    });
+
+  let totalCopies = 0;
+  let totalBorrowed = 0;
+  let availableCopies = 0;
+  let outOfStock = 0;
+
+  books.forEach((book) => {
+    const quantity = Number(book.quantity || 0);
+    const borrowed = borrowedByBook[book.id] || 0;
+    const available = Math.max(0, quantity - borrowed);
+
+    totalCopies += quantity;
+    totalBorrowed += borrowed;
+    availableCopies += available;
+
+    if (available === 0) outOfStock++;
+  });
+
+  const inventoryValues = {
+    dashTotalCopies: totalCopies,
+    dashBorrowedCopies: totalBorrowed,
+    dashAvailableCopies: availableCopies,
+    dashOutOfStock: outOfStock,
+  };
+
+  Object.entries(inventoryValues).forEach(([id, value]) => {
+    const element = $("#" + id);
+    if (element) element.textContent = value.toLocaleString("vi-VN");
+  });
+
+  const overdueLoans = loans.filter(
+    (loan) =>
+      loan.status === "Đang mượn" && loan.dueDate && loan.dueDate < todayStr,
+  );
+
+  const dueSoonLoans = loans.filter((loan) => {
+    if (loan.status !== "Đang mượn" || !loan.dueDate) return false;
+    return loan.dueDate >= todayStr && loan.dueDate <= addDays(todayStr, 3);
+  });
+
+  const unpaidFines = fines.filter((f) => f.status === "CHUA_NOP");
+
+  const lowStockBooks = books.filter((book) => {
+    const available =
+      Number(book.quantity || 0) - (borrowedByBook[book.id] || 0);
+    return available > 0 && available <= 2;
+  });
+
+  const alerts = [];
+
+  if (overdueLoans.length) {
+    alerts.push({
+      type: "danger",
+      icon: "fa-clock",
+      title: `${overdueLoans.length} phiếu mượn đã quá hạn`,
+      detail: "Cần liên hệ độc giả để xử lý trả sách hoặc gia hạn.",
+    });
+  }
+
+  if (unpaidFines.length) {
+    alerts.push({
+      type: "warning",
+      icon: "fa-file-invoice-dollar",
+      title: `${unpaidFines.length} phiếu phạt chưa thu tiền`,
+      detail: "Kiểm tra danh sách xử phạt quá hạn tại mục Mượn - Trả.",
+    });
+  }
+
+  if (dueSoonLoans.length) {
+    alerts.push({
+      type: "warning",
+      icon: "fa-calendar-check",
+      title: `${dueSoonLoans.length} phiếu sắp đến hạn`,
+      detail: "Hạn trả trong vòng 3 ngày tới.",
+    });
+  }
+
+  if (lowStockBooks.length) {
+    alerts.push({
+      type: "info",
+      icon: "fa-book",
+      title: `${lowStockBooks.length} đầu sách sắp hết`,
+      detail: "Số bản có thể cho mượn còn từ 1 đến 2.",
+    });
+  }
+
+  if (outOfStock > 0) {
+    alerts.push({
+      type: "danger",
+      icon: "fa-box-open",
+      title: `${outOfStock} đầu sách không còn bản khả dụng`,
+      detail: "Kiểm tra các sách hết kho hoặc đang được mượn hết.",
+    });
+  }
+
+  const alertCount = $("#alertCount");
+  if (alertCount) alertCount.textContent = alerts.length;
+
+  const alertContainer = $("#dashboardAlerts");
+  if (alertContainer) {
+    alertContainer.innerHTML = alerts.length
+      ? alerts
+          .map(
+            (alert) => `
+              <div class="dashboard-alert">
+                <div class="alert-icon ${alert.type}">
+                  <i class="fa-solid ${alert.icon}"></i>
+                </div>
+                <div class="alert-content">
+                  <strong>${escapeHTML(alert.title)}</strong>
+                  <p>${escapeHTML(alert.detail)}</p>
+                </div>
+              </div>
+            `,
+          )
+          .join("")
+      : `
+          <div class="alert-empty">
+            <i class="fa-solid fa-circle-check"></i>
+            Không có cảnh báo nghiệp vụ cần xử lý.
+          </div>
+        `;
+  }
+
+  const chart = $("#loanChart");
+  if (chart) {
+    const months = [];
+    for (let i = 11; i >= 0; i--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        year: date.getFullYear(),
+        month: date.getMonth(),
+        label: `T${date.getMonth() + 1}`,
+        count: 0,
+      });
+    }
+
+    loans.forEach((loan) => {
+      if (!loan.borrowDate) return;
+      const [year, month] = loan.borrowDate.split("-").map(Number);
+      const target = months.find(
+        (m) => m.year === year && m.month === month - 1,
+      );
+      if (target) target.count++;
+    });
+
+    const maxCount = Math.max(1, ...months.map((m) => m.count));
+
+    chart.innerHTML = months
+      .map((month) => {
+        const height =
+          month.count === 0 ? 3 : Math.max(8, (month.count / maxCount) * 100);
+        return `
+          <div class="chart-column">
+            <span class="chart-value">${month.count}</span>
+            <div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:${height}%" title="${month.count} phiếu mượn"></div>
+            </div>
+            <span class="chart-month">${month.label}</span>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  const recentContainer = $("#recentLoans");
+  if (recentContainer) {
+    const recent = [...loans]
+      .sort((a, b) =>
+        String(b.borrowDate || "").localeCompare(String(a.borrowDate || "")),
+      )
+      .slice(0, 5);
+
+    recentContainer.innerHTML = `
+      <div class="recent-loan-row header">
+        <span>MÃ PHIẾU</span>
+        <span>ĐỘC GIẢ</span>
+        <span>SÁCH MƯỢN</span>
+        <span>TRẠNG THÁI</span>
+      </div>
+      ${
+        recent.length
+          ? recent
+              .map((loan) => {
+                const reader = readers.find((r) => r.id === loan.readerId);
+                const bookNames = (loan.items || []).map((item) => {
+                  const book = books.find((b) => b.id === item.bookId);
+                  return book
+                    ? `${book.name} × ${item.quantity}`
+                    : `${item.bookId} × ${item.quantity}`;
+                });
+
+                const isOverdue =
+                  loan.status === "Đang mượn" &&
+                  loan.dueDate &&
+                  loan.dueDate < todayStr;
+                const statusClass = isOverdue
+                  ? "overdue"
+                  : loan.status === "Đã trả"
+                    ? "returned"
+                    : "active";
+                const statusText = isOverdue ? "Quá hạn" : loan.status;
+
+                return `
+                  <div class="recent-loan-row">
+                    <span><strong>${escapeHTML(loan.id)}</strong></span>
+                    <span>${escapeHTML(reader?.name || loan.readerId)}</span>
+                    <span class="recent-loan-book" title="${escapeHTML(bookNames.join(", "))}">
+                      ${escapeHTML(bookNames.join(", ") || "—")}
+                    </span>
+                    <span>
+                      <span class="loan-status ${statusClass}">${escapeHTML(statusText)}</span>
+                    </span>
+                  </div>
+                `;
+              })
+              .join("")
+          : `<div class="empty-state"><p>Chưa có phiếu mượn nào.</p></div>`
+      }
+    `;
+  }
 }
 
 /* =====================================================
-   5. FORM THÊM - SỬA DÙNG CHUNG
+   6. FORM THÊM - SỬA DÙNG CHUNG (MODAL)
 ===================================================== */
 
 function openModal({ title, fields, initial = {}, onSubmit }) {
@@ -322,7 +629,6 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
   });
 
   const dialog = document.createElement("div");
-
   Object.assign(dialog.style, {
     width: "100%",
     maxWidth: "620px",
@@ -344,7 +650,6 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
   closeButton.type = "button";
   closeButton.textContent = "×";
   closeButton.setAttribute("aria-label", "Đóng");
-
   Object.assign(closeButton.style, {
     float: "right",
     border: "0",
@@ -352,21 +657,19 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
     fontSize: "28px",
     cursor: "pointer",
   });
-
   closeButton.onclick = () => modal.remove();
 
   const form = document.createElement("form");
   const grid = document.createElement("div");
-
   Object.assign(grid.style, {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))",
     gap: "15px",
+    marginTop: "14px",
   });
 
   fields.forEach((field) => {
     const wrapper = document.createElement("div");
-
     Object.assign(wrapper.style, {
       display: "flex",
       flexDirection: "column",
@@ -377,6 +680,7 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
     label.textContent = field.label;
     label.htmlFor = "modal-" + field.name;
     label.style.fontWeight = "600";
+    label.style.fontSize = "13px";
 
     const input = document.createElement("input");
     input.id = label.htmlFor;
@@ -389,7 +693,10 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
     if (field.min !== undefined) input.min = field.min;
     if (field.max !== undefined) input.max = field.max;
     if (field.step !== undefined) input.step = field.step;
-    if (field.readonly) input.readOnly = true;
+    if (field.readonly) {
+      input.readOnly = true;
+      input.style.background = "#f4f7fb";
+    }
 
     Object.assign(input.style, {
       boxSizing: "border-box",
@@ -405,7 +712,6 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
   });
 
   const actions = document.createElement("div");
-
   Object.assign(actions.style, {
     display: "flex",
     justifyContent: "flex-end",
@@ -445,103 +751,116 @@ function openModal({ title, fields, initial = {}, onSubmit }) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-
     const data = Object.fromEntries(new FormData(form).entries());
-
     const result = await onSubmit(data);
-
     if (result !== false) modal.remove();
   });
 
-  $("input", form)?.focus();
+  $("input:not([readonly])", form)?.focus();
 }
 
 /* =====================================================
-   6. QUẢN LÝ SÁCH
+   7. QUẢN LÝ SÁCH (KÈM THỂ LOẠI & GIÁ SÁCH)
 ===================================================== */
 
 function renderBooks(keyword = $("#bookSearch")?.value || "") {
   const term = keyword.trim().toLowerCase();
 
-  // SỬA DÒNG NÀY: Thêm book.authorId để gõ "TG001" cũng tìm ra sách
   const rows = books.filter((book) =>
-    [book.id, book.name, book.author, book.authorId, book.publisher, book.category].some(
-      (value) => String(value || "").toLowerCase().includes(term),
+    [
+      book.id,
+      book.name,
+      book.author,
+      book.authorId,
+      book.publisher,
+      book.category,
+    ].some((value) =>
+      String(value || "")
+        .toLowerCase()
+        .includes(term),
     ),
   );
 
   const count = $("#bookCount");
-  if (count) count.textContent = `${books.length} đầu sách`;
+  if (count) count.textContent = `${rows.length} đầu sách`;
 
-  const table = $("#bookTable");
-  if (!table) return;
+  const container = $("#bookTable");
+  if (!container) return;
 
-  table.innerHTML = `
-    <div style="overflow-x:auto">
-      <table style="width:100%;border-collapse:collapse;min-width:700px">
-        <thead>
-          <tr>
-            <th>Mã sách</th>
-            <th>Tên sách</th>
-            <th>Tác giả</th>
-            <th>Nhà xuất bản</th>
-            <th>Năm XB</th>
-            <th>Thể loại</th>
-            <th>Số lượng</th>
-            <th>Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${
-            rows.length
-              ? rows
-                  .map(
-                    (book) => `
-                      <tr>
-                        <td>${escapeHTML(book.id)}</td>
-                        <td>${escapeHTML(book.name)}</td>
-                        <!-- SỬA DÒNG NÀY: Hiện kèm (TG001) ngay cạnh tên tác giả -->
-                        <td>${escapeHTML(book.author)} <small style="color:#738593">(${escapeHTML(book.authorId || "")})</small></td>
-                        <td>${escapeHTML(book.publisher)}</td>
-                        <td>${book.year}</td>
-                        <td>${escapeHTML(book.category)}</td>
-                        <td>${book.quantity}</td>
-                        <td>
-                          <button
-                            class="btn-edit"
-                            data-action="edit-book"
-                            data-id="${escapeHTML(book.id)}"
-                            title="Sửa sách"
-                            aria-label="Sửa sách"
-                          >
-                            <i class="fa-regular fa-pen-to-square"></i>
-                          </button>
+  container.innerHTML = `
+    <div class="book-catalog">
+      ${
+        rows.length
+          ? rows
+              .map(
+                (book, index) => `
+                  <div class="book-card">
+                    <div class="book-cover cover-${index % 6}">
+                      <div class="cover-decoration"></div>
+                      <span class="cover-category">${escapeHTML(book.category || "SÁCH")}</span>
+                      <div class="cover-book-icon">
+                        <i class="fa-solid fa-book-open"></i>
+                      </div>
+                      <div class="cover-title">${escapeHTML(book.name)}</div>
+                      <div class="cover-author">${escapeHTML(book.author)}</div>
+                      <div class="cover-bottom">
+                        <span>SÁCH TỐT</span>
+                        <span>${escapeHTML(book.year || "")}</span>
+                      </div>
+                    </div>
 
-                          <button
-                            class="btn-delete"
-                            data-action="delete-book"
-                            data-id="${escapeHTML(book.id)}"
-                            title="Xóa sách"
-                            aria-label="Xóa sách"
-                          >
-                            <i class="fa-regular fa-trash-can"></i>
-                          </button>
-                        </td>
-                      </tr>
-                    `,
-                  )
-                  .join("")
-              : `
-                  <tr>
-                    <td colspan="8" style="text-align:center;padding:25px">
-                      Không có sách phù hợp.
-                    </td>
-                  </tr>
-                `
-          }
-        </tbody>
-      </table>
-    </div>`;
+                    <div class="book-card-body">
+                      <div class="book-id">MÃ SÁCH: ${escapeHTML(book.id)}</div>
+                      <h3 title="${escapeHTML(book.name)}">${escapeHTML(book.name)}</h3>
+                      <p class="book-author">
+                        <i class="fa-solid fa-user-pen"></i>
+                        ${escapeHTML(book.author)}
+                      </p>
+                      <p class="book-publisher">
+                        <i class="fa-solid fa-building"></i>
+                        ${escapeHTML(book.publisher)}
+                      </p>
+
+                      <div class="book-meta">
+                        <span class="book-category">${escapeHTML(book.category)}</span>
+                        <span class="book-year" style="font-weight:700;color:#19aa78;">
+                          ${formatMoney(book.price)}
+                        </span>
+                      </div>
+
+                      <div class="book-stock">
+                        <div>
+                          <span class="stock-label">Số lượng trong thư viện</span>
+                          <strong>${book.quantity}</strong>
+                        </div>
+                        <span class="stock-status ${Number(book.quantity) > 0 ? "in-stock" : "out-stock"}">
+                          ${Number(book.quantity) > 0 ? "Còn sách" : "Hết sách"}
+                        </span>
+                      </div>
+
+                      <div class="book-card-actions">
+                        <button class="btn-edit" data-action="edit-book" data-id="${escapeHTML(book.id)}" title="Sửa sách">
+                          <i class="fa-solid fa-pen"></i> Sửa
+                        </button>
+                        <button class="btn-delete" data-action="delete-book" data-id="${escapeHTML(book.id)}" title="Xóa sách">
+                          <i class="fa-solid fa-trash"></i> Xóa
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `,
+              )
+              .join("")
+          : `
+              <div class="book-empty">
+                <i class="fa-solid fa-book-open"></i>
+                <h3>Không tìm thấy sách</h3>
+                <p>Thử tìm bằng tên sách, tác giả hoặc thể loại khác.</p>
+              </div>
+            `
+      }
+    </div>
+  `;
 }
 
 function openBookForm(book = null) {
@@ -551,12 +870,13 @@ function openBookForm(book = null) {
   openModal({
     title: book ? "Sửa thông tin sách" : "Thêm sách mới",
     initial: book
-      ? { ...book, authorId: autoAuthorId }
+      ? { ...book, authorId: autoAuthorId, price: book.price || 0 }
       : {
           id: autoId,
           authorId: autoAuthorId,
           year: new Date().getFullYear(),
           quantity: 1,
+          price: 50000,
         },
     fields: [
       { name: "id", label: "Mã sách (Tự động)", readonly: true },
@@ -571,8 +891,9 @@ function openBookForm(book = null) {
         min: 1000,
         max: new Date().getFullYear(),
       },
+      { name: "category", label: "Thể loại (Chọn hoặc nhập mới)" },
+      { name: "price", label: "Giá sách (VNĐ)", type: "number", min: 0, step: 1000 },
       { name: "quantity", label: "Số lượng", type: "number", min: 0, step: 1 },
-      { name: "category", label: "Thể loại" },
     ],
     onSubmit: async (data) => {
       const item = {
@@ -583,6 +904,7 @@ function openBookForm(book = null) {
         year: Number(data.year),
         quantity: Number(data.quantity),
         category: data.category.trim(),
+        price: Number(data.price || 0),
       };
 
       if (books.some((x) => x.id === item.id && (!book || x.id !== book.id))) {
@@ -632,8 +954,7 @@ function openBookForm(book = null) {
         }
 
         notify(book ? "Đã cập nhật sách vào MySQL." : "Đã thêm sách vào MySQL.");
-        await fetchBooks();
-        await fetchAuthors();
+        await Promise.all([fetchBooks(), fetchCategories(), fetchAuthors()]);
         renderLoans();
       } catch (err) {
         console.error(err);
@@ -671,11 +992,46 @@ function openBookForm(book = null) {
     })),
     `Tác giả mới (tự sinh mã ${generateAutoId("TG", authors)})`,
   );
+
+  attachAutocomplete(
+    $("#modal-category"),
+    categories.map((c) => ({
+      id: c.name,
+      title: c.desc || "Thể loại chuẩn",
+      meta: `#${c.id}`,
+    })),
+    "Thể loại mới (tự thêm vào danh mục)",
+  );
 }
 
 /* =====================================================
-   7. QUẢN LÝ ĐỘC GIẢ
+   8. QUẢN LÝ ĐỘC GIẢ
 ===================================================== */
+
+function renderReaderTypeBadge(type) {
+  const normalized = (type || "").trim().toLowerCase();
+  if (normalized.includes("sinh viên")) {
+    return `<span class="badge-pill badge-student">Sinh viên</span>`;
+  }
+  if (normalized.includes("giảng viên") || normalized.includes("cán bộ")) {
+    return `<span class="badge-pill badge-lecturer">${type}</span>`;
+  }
+  return `<span class="badge-pill badge-guest">${type || "Khách ngoài"}</span>`;
+}
+
+function renderStatusBadge(status) {
+  const s = (status || "").trim().toUpperCase();
+  if (s === "HOATDONG" || s === "HOẠT ĐỘNG" || s === "ĐÃ TRẢ" || s === "DA_TRA") {
+    return `<span class="badge-pill badge-active">${s === "HOATDONG" ? "Hoạt động" : status}</span>`;
+  }
+  if (s === "ĐANG MƯỢN" || s === "DANG_MUON") {
+    return `<span class="badge-pill badge-warning">${status}</span>`;
+  }
+  if (s === "QUÁ HẠN" || s === "QUA_HAN" || s === "KHÓA" || s === "KHOA") {
+    return `<span class="badge-pill badge-danger">${s === "KHOA" ? "Đã khóa" : status}</span>`;
+  }
+  return `<span class="badge-pill badge-neutral">${status || "Không rõ"}</span>`;
+}
 
 function renderReaders(keyword = $("#readerSearch")?.value || "") {
   const term = keyword.trim().toLowerCase();
@@ -693,64 +1049,57 @@ function renderReaders(keyword = $("#readerSearch")?.value || "") {
   if (!table) return;
 
   table.innerHTML = `
-        <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:600px">
-            <thead>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:600px">
+        <thead>
+          <tr>
+            <th>Mã độc giả</th>
+            <th>Họ tên</th>
+            <th>Ngày sinh</th>
+            <th>Giới tính</th>
+            <th>Điện thoại</th>
+            <th>Loại</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            rows.length
+              ? rows
+                  .map(
+                    (reader) => `
                 <tr>
-                    <th>Mã độc giả</th>
-                    <th>Họ tên</th>
-                    <th>Ngày sinh</th>
-                    <th>Giới tính</th>
-                    <th>Điện thoại</th>
-                    <th>Loại</th>
-                    <th>Thao tác</th>
+                  <td>${escapeHTML(reader.id)}</td>
+                  <td>${escapeHTML(reader.name)}</td>
+                  <td>${escapeHTML(reader.birthday)}</td>
+                  <td>${escapeHTML(reader.gender)}</td>
+                  <td>${escapeHTML(reader.phone)}</td>
+                  <td>${renderReaderTypeBadge(reader.type)}</td>
+                  <td>
+                    <div class="action-buttons">
+                      <button class="btn-edit" data-action="edit-reader" data-id="${escapeHTML(reader.id)}" title="Sửa độc giả">
+                        <i class="fa-regular fa-pen-to-square"></i>
+                      </button>
+                      <button class="btn-delete" data-action="delete-reader" data-id="${escapeHTML(reader.id)}" title="Xóa độc giả">
+                        <i class="fa-regular fa-trash-can"></i>
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-            </thead>
-            <tbody>
-                ${
-                  rows.length
-                    ? rows
-                        .map(
-                          (reader) => `
-                    <tr>
-                        <td>${escapeHTML(reader.id)}</td>
-                        <td>${escapeHTML(reader.name)}</td>
-                        <td>${escapeHTML(reader.birthday)}</td>
-                        <td>${escapeHTML(reader.gender)}</td>
-                        <td>${escapeHTML(reader.phone)}</td>
-                        <td>${escapeHTML(reader.type)}</td>
-                        <td>
-                          <button class="btn-edit"
-                            data-action="edit-reader"
-                            data-id="${escapeHTML(reader.id)}"
-                            title="Sửa độc giả"
-                            aria-label="Sửa độc giả">
-                            <i class="fa-regular fa-pen-to-square"></i>
-                          </button>
-
-                          <button class="btn-delete"
-                            data-action="delete-reader"
-                            data-id="${escapeHTML(reader.id)}"
-                            title="Xóa độc giả"
-                            aria-label="Xóa độc giả">
-                            <i class="fa-regular fa-trash-can"></i>
-                          </button>
-                        </td>
-                    </tr>
-                `,
-                        )
-                        .join("")
-                    : `
-                    <tr>
-                        <td colspan="7" style="text-align:center;padding:25px">
-                            Không có độc giả phù hợp.
-                        </td>
-                    </tr>
-                `
-                }
-            </tbody>
-        </table>
-        </div>`;
+              `,
+                  )
+                  .join("")
+              : `
+                <tr>
+                  <td colspan="7" style="text-align:center;padding:25px">
+                    Không có độc giả phù hợp.
+                  </td>
+                </tr>
+              `
+          }
+        </tbody>
+      </table>
+    </div>`;
 }
 
 function openReaderForm(reader = null) {
@@ -758,28 +1107,14 @@ function openReaderForm(reader = null) {
 
   openModal({
     title: reader ? "Sửa thông tin độc giả" : "Thêm độc giả mới",
-    initial: reader || {
-      id: autoId,
-    },
+    initial: reader || { id: autoId },
     fields: [
-      {
-        name: "id",
-        label: "Mã độc giả (Tự động)",
-        readonly: true,
-      },
+      { name: "id", label: "Mã độc giả (Tự động)", readonly: true },
       { name: "name", label: "Họ và tên" },
       { name: "birthday", label: "Ngày sinh", type: "date", max: today() },
-      {
-        name: "gender",
-        label: "Giới tính",
-        placeholder: "Chọn hoặc nhập giới tính...",
-      },
+      { name: "gender", label: "Giới tính", placeholder: "Chọn hoặc nhập giới tính..." },
       { name: "phone", label: "Số điện thoại", type: "tel" },
-      {
-        name: "type",
-        label: "Loại độc giả",
-        placeholder: "Chọn hoặc nhập loại độc giả...",
-      },
+      { name: "type", label: "Loại độc giả", placeholder: "Chọn hoặc nhập loại độc giả..." },
     ],
     onSubmit: async (data) => {
       const item = {
@@ -791,14 +1126,7 @@ function openReaderForm(reader = null) {
         type: data.type.trim(),
       };
 
-      if (
-        !item.id ||
-        !item.name ||
-        !item.birthday ||
-        !item.gender ||
-        !item.phone ||
-        !item.type
-      ) {
+      if (!item.id || !item.name || !item.birthday || !item.gender || !item.phone || !item.type) {
         notify("Vui lòng điền đầy đủ thông tin.", false);
         return false;
       }
@@ -826,7 +1154,6 @@ function openReaderForm(reader = null) {
     },
   });
 
-  // Gắn gợi ý xổ xuống cho ô Giới tính
   attachAutocomplete(
     $("#modal-gender"),
     [
@@ -837,7 +1164,6 @@ function openReaderForm(reader = null) {
     "Không có gợi ý phù hợp",
   );
 
-  // Gắn gợi ý xổ xuống cho ô Loại độc giả
   attachAutocomplete(
     $("#modal-type"),
     [
@@ -851,7 +1177,7 @@ function openReaderForm(reader = null) {
 }
 
 /* =====================================================
-8. QUẢN LÝ MƯỢN - TRẢ
+   9. QUẢN LÝ MƯỢN - TRẢ, GIA HẠN & XỬ PHẠT QUÁ HẠN
 ===================================================== */
 
 function renderLoans(keyword = $("#loanSearch")?.value || "") {
@@ -859,7 +1185,6 @@ function renderLoans(keyword = $("#loanSearch")?.value || "") {
   const todayStr = today();
 
   const rows = loans.filter((loan) => {
-    // 1. Lọc theo 3 thẻ thống kê (Đã trả / Đang mượn / Quá hạn)
     if (loanFilter === "returned" && loan.status !== "Đã trả") return false;
     if (loanFilter === "active" && loan.status !== "Đang mượn") return false;
     if (
@@ -869,7 +1194,6 @@ function renderLoans(keyword = $("#loanSearch")?.value || "") {
       return false;
     }
 
-    // 2. Lọc theo từ khóa ô tìm kiếm
     const reader = readers.find((x) => x.id === loan.readerId);
     return [loan.id, reader?.name, loan.status].some((value) =>
       String(value || "")
@@ -882,87 +1206,87 @@ function renderLoans(keyword = $("#loanSearch")?.value || "") {
   if (!table) return;
 
   table.innerHTML = `
-        <div style="overflow-x:auto">
-        <table style="width:100%;border-collapse:collapse;min-width:600px">
-            <thead>
-                <tr>
-                    <th>Mã phiếu</th>
-                    <th>Độc giả</th>
-                    <th>Ngày mượn</th>
-                    <th>Hạn trả</th>
-                    <th>Sách</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${
-                  rows.length
-                    ? rows
-                        .map((loan) => {
-                          const reader = readers.find(
-                            (x) => x.id === loan.readerId,
-                          );
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:720px">
+        <thead>
+          <tr>
+            <th>Mã phiếu</th>
+            <th>Độc giả</th>
+            <th>Ngày mượn</th>
+            <th>Hạn trả</th>
+            <th>Sách</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            rows.length
+              ? rows
+                  .map((loan) => {
+                    const reader = readers.find((x) => x.id === loan.readerId);
+                    const summary = loan.items
+                      .map((item) => {
+                        const book = books.find((x) => x.id === item.bookId);
+                        return `${book ? book.name : item.bookId} × ${item.quantity}`;
+                      })
+                      .join(", ");
+                    const isOverdue =
+                      loan.status === "Đang mượn" &&
+                      loan.dueDate &&
+                      loan.dueDate < todayStr;
 
-                          const summary = loan.items
-                            .map((item) => {
-                              const book = books.find(
-                                (x) => x.id === item.bookId,
-                              );
-                              return `${book ? book.name : item.bookId} × ${item.quantity}`;
-                            })
-                            .join(", ");
+                    const displayStatus = isOverdue ? "Quá hạn" : loan.status;
 
-                          return `
-                        <tr>
-                            <td>${escapeHTML(loan.id)}</td>
-                            <td>${escapeHTML(reader?.name || loan.readerId)}</td>
-                            <td>${escapeHTML(loan.borrowDate)}</td>
-                            <td>${escapeHTML(loan.dueDate)}</td>
-                            <td>${escapeHTML(summary)}</td>
-                            <td>${escapeHTML(loan.status)}</td>
-                            <td>
-                                ${
-                                  loan.status === "Đang mượn"
-                                    ? `<button class="btn-edit"
-                                        data-action="return-loan"
-                                        data-id="${escapeHTML(loan.id)}"
-                                        title="Trả sách">
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">
-                                          <path d="M9 14L4 9l5-5"/>
-                                          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
-                                        </svg>
-                                      </button>`
-                                    : ""
-                                }
-                                <button class="btn-delete"
-                                    data-action="delete-loan"
+                    return `
+                      <tr>
+                        <td><strong>${escapeHTML(loan.id)}</strong></td>
+                        <td>${escapeHTML(reader?.name || loan.readerId)}</td>
+                        <td>${escapeHTML(loan.borrowDate)}</td>
+                        <td style="color:${isOverdue ? "#dc3545;font-weight:700" : "inherit"}">${escapeHTML(loan.dueDate)}</td>
+                        <td>${escapeHTML(summary)}</td>
+                        <td>${renderStatusBadge(displayStatus)}</td>
+                        <td style="white-space:nowrap;">
+                          <div class="action-buttons">
+                            ${
+                              loan.status === "Đang mượn"
+                                ? `<button class="btn-renew btn-text-icon"
+                                    data-action="extend-loan"
                                     data-id="${escapeHTML(loan.id)}"
-                                    title="Xóa phiếu">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">
-                                      <polyline points="3 6 5 6 21 6"/>
-                                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                                      <line x1="10" y1="11" x2="10" y2="17"/>
-                                      <line x1="14" y1="11" x2="14" y2="17"/>
-                                    </svg>
-                                </button>
-                            </td>
-                        </tr>`;
-                        })
-                        .join("")
-                    : `
-                    <tr>
-                        <td colspan="7" style="text-align:center;padding:25px">
-                            Không có phiếu mượn phù hợp.
+                                    title="Gia hạn mượn">
+                                    <i class="fa-regular fa-calendar-plus"></i> Gia hạn
+                                  </button>
+                                  <button class="btn-return btn-text-icon"
+                                    data-action="return-loan"
+                                    data-id="${escapeHTML(loan.id)}"
+                                    title="Trả sách">
+                                    <i class="fa-solid fa-rotate-left"></i> Trả
+                                  </button>`
+                                : ""
+                            }
+                            <button class="btn-delete"
+                                data-action="delete-loan"
+                                data-id="${escapeHTML(loan.id)}"
+                                title="Xóa phiếu">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                          </div>
                         </td>
-                    </tr>
-                `
-                }
-            </tbody>
-        </table>
-        </div>`;
+                      </tr>`;
+                  })
+                  .join("")
+              : `
+                <tr>
+                  <td colspan="7" style="text-align:center;padding:25px">
+                    Không có phiếu mượn phù hợp.
+                  </td>
+                </tr>
+              `
+          }
+        </tbody>
+      </table>
+    </div>`;
 
-  // Cập nhật 3 thẻ thống kê ở tab Mượn - Trả
   const returnedBooksCount = loans
     .filter((l) => l.status === "Đã trả")
     .reduce(
@@ -983,13 +1307,266 @@ function renderLoans(keyword = $("#loanSearch")?.value || "") {
     (l) => l.status === "Đang mượn" && l.dueDate && l.dueDate < todayStr,
   ).length;
 
-  if ($("#borrowCardReturned"))
-    $("#borrowCardReturned").textContent = returnedBooksCount;
-  if ($("#borrowCardBooks"))
-    $("#borrowCardBooks").textContent = activeBooksCount;
-  if ($("#borrowCardOverdue"))
-    $("#borrowCardOverdue").textContent = overdueLoansCount;
+  if ($("#borrowCardReturned")) $("#borrowCardReturned").textContent = returnedBooksCount;
+  if ($("#borrowCardBooks")) $("#borrowCardBooks").textContent = activeBooksCount;
+  if ($("#borrowCardOverdue")) $("#borrowCardOverdue").textContent = overdueLoansCount;
 }
+
+function openLoanForm() {
+  if (!readers.length || !books.some((book) => book.quantity > 0)) {
+    notify("Cần có độc giả và sách còn số lượng.", false);
+    return;
+  }
+
+  const settings = JSON.parse(localStorage.getItem("lib_settings") || "{}");
+  const defaultDays = Number(settings.defaultDays || 14);
+  const autoLoanId = generateAutoId("PM", loans);
+
+  openModal({
+    title: "Lập phiếu mượn sách",
+    initial: {
+      id: autoLoanId,
+      borrowDate: today(),
+      dueDate: addDays(today(), defaultDays),
+    },
+    fields: [
+      { name: "id", label: "Mã phiếu mượn (Tự động)", readonly: true },
+      { name: "readerId", label: "Mã độc giả", placeholder: "Chọn hoặc nhập mã / tên độc giả..." },
+      { name: "bookId", label: "Mã sách", placeholder: "Chọn hoặc nhập mã / tên sách..." },
+      { name: "quantity", label: "Số lượng mượn", type: "number", min: 1, step: 1, defaultValue: 1 },
+      { name: "borrowDate", label: "Ngày mượn", type: "date", max: today() },
+      { name: "dueDate", label: "Hạn trả", type: "date" },
+    ],
+    onSubmit: async (data) => {
+      const payload = {
+        id: data.id.trim(),
+        readerId: data.readerId.trim(),
+        bookId: data.bookId.trim(),
+        quantity: Number(data.quantity),
+        borrowDate: data.borrowDate,
+        dueDate: data.dueDate,
+        maNV: getCurrentStaffId(),
+      };
+
+      if (payload.dueDate < payload.borrowDate) {
+        notify("Hạn trả không được sớm hơn ngày mượn.", false);
+        return false;
+      }
+
+      try {
+        const res = await fetch(API_LOANS, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const result = await res.json();
+
+        if (!result.success) {
+          notify(result.message || "Không thể lập phiếu mượn!", false);
+          return false;
+        }
+
+        notify("Đã lập phiếu mượn " + payload.id + ".");
+        await Promise.all([fetchBooks(), fetchLoans(), fetchLoanDetails(), fetchHistoryLogs()]);
+      } catch (err) {
+        notify("Không kết nối được tới server Java!", false);
+        return false;
+      }
+    },
+  });
+
+  attachAutocomplete(
+    $("#modal-readerId"),
+    readers.map((r) => ({
+      id: r.id,
+      title: r.name,
+      meta: r.phone || r.type || "Độc giả",
+    })),
+    "Không tìm thấy độc giả phù hợp",
+  );
+
+  attachAutocomplete(
+    $("#modal-bookId"),
+    books
+      .filter((b) => Number(b.quantity) > 0)
+      .map((b) => ({
+        id: b.id,
+        title: b.name,
+        meta: `Còn: ${b.quantity} cuốn`,
+      })),
+    "Không tìm thấy sách còn trong kho",
+  );
+}
+
+function openExtendLoanForm(loanId) {
+  const loan = loans.find((x) => x.id === loanId);
+  if (!loan) return;
+
+  openModal({
+    title: `Gia hạn phiếu mượn (${loan.id})`,
+    initial: {
+      oldDueDate: loan.dueDate,
+      newDueDate: addDays(loan.dueDate, 7),
+      note: "Độc giả xin gia hạn thêm 7 ngày",
+    },
+    fields: [
+      { name: "oldDueDate", label: "Hạn trả hiện tại", readonly: true },
+      { name: "newDueDate", label: "Hạn trả mới", type: "date", min: loan.dueDate },
+      { name: "note", label: "Ghi chú gia hạn", required: false },
+    ],
+    onSubmit: async (data) => {
+      if (data.newDueDate <= loan.dueDate) {
+        notify("Hạn trả mới phải lớn hơn hạn trả cũ!", false);
+        return false;
+      }
+      try {
+        const res = await fetch(API_LOANS_EXTEND, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: loan.id,
+            newDueDate: data.newDueDate,
+            maNV: getCurrentStaffId(),
+            note: data.note.trim(),
+          }),
+        });
+        const result = await res.json();
+        if (!result.success) {
+          notify(result.message || "Lỗi khi gia hạn!", false);
+          return false;
+        }
+        notify(`Đã gia hạn phiếu ${loan.id} đến ${data.newDueDate}.`);
+        await Promise.all([fetchLoans(), fetchHistoryLogs()]);
+      } catch (err) {
+        notify("Lỗi kết nối server!", false);
+        return false;
+      }
+    },
+  });
+}
+
+function openReturnLoanForm(loanId) {
+  const loan = loans.find((x) => x.id === loanId);
+  if (!loan || loan.status !== "Đang mượn") return;
+  const maxQty = loan.items?.[0]?.quantity || 1;
+
+  openModal({
+    title: `Xác nhận trả sách (${loan.id})`,
+    initial: {
+      dueDate: loan.dueDate,
+      returnDate: today(),
+      returnQty: maxQty,
+    },
+    fields: [
+      { name: "dueDate", label: "Hạn trả theo phiếu", readonly: true },
+      { name: "returnDate", label: "Ngày trả thực tế", type: "date" },
+      { name: "returnQty", label: `Số cuốn trả (Đang mượn: ${maxQty})`, type: "number", min: 1, max: maxQty, step: 1 },
+    ],
+    onSubmit: async (data) => {
+      try {
+        const res = await fetch(API_LOANS, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: loan.id,
+            returnDate: data.returnDate,
+            returnQty: Number(data.returnQty),
+            finePerDay: getFineRate(),
+            maNV: getCurrentStaffId(),
+          }),
+        });
+        const result = await res.json();
+
+        if (!result.success) {
+          notify(result.message || "Lỗi khi trả sách!", false);
+          return false;
+        }
+
+        if (result.fineAmount > 0) {
+          notify(`Đã trả sách. Phát sinh phạt quá hạn ${result.overdueDays} ngày: ${formatMoney(result.fineAmount)}!`, false);
+        } else {
+          notify("Đã ghi nhận trả sách.");
+        }
+        await Promise.all([fetchBooks(), fetchLoans(), fetchLoanDetails(), fetchFines(), fetchHistoryLogs()]);
+      } catch (err) {
+        notify("Không kết nối được tới server Java!", false);
+        return false;
+      }
+    },
+  });
+}
+
+function renderFines() {
+  const container = $("#fineTable");
+  if (!container) return;
+  if ($("#fineCount")) $("#fineCount").textContent = `${fines.length} phiếu phạt`;
+
+  container.innerHTML = `
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:820px">
+        <thead>
+          <tr>
+            <th>Mã phạt</th><th>Mã phiếu</th><th>Độc giả</th><th>Sách</th>
+            <th>Quá hạn</th><th>Tiền phạt</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            fines.length
+              ? fines
+                  .map(
+                    (f) => `
+                  <tr>
+                    <td><strong>#PP-${f.id}</strong></td>
+                    <td>${escapeHTML(f.loanId)}</td>
+                    <td>${escapeHTML(f.readerName || f.readerId)}</td>
+                    <td>${escapeHTML(f.bookName || f.bookId)}</td>
+                    <td>${f.days} ngày</td>
+                    <td style="color:#dc3545;font-weight:700">${formatMoney(f.amount)}</td>
+                    <td>${escapeHTML(f.reason)}</td>
+                    <td>
+                      <span style="padding:4px 9px;border-radius:12px;font-size:10px;font-weight:700;background:${f.status === "CHUA_NOP" ? "#fff0f0" : "#e6f7f1"};color:${f.status === "CHUA_NOP" ? "#d64d55" : "#19aa78"};">
+                        ${f.status === "CHUA_NOP" ? "Chưa nộp phạt" : f.status === "DA_NOP" ? "Đã nộp phạt" : "Miễn phạt"}
+                      </span>
+                    </td>
+                    <td style="white-space:nowrap;">
+                      ${
+                        f.status === "CHUA_NOP"
+                          ? `<button class="btn-edit" data-action="pay-fine" data-id="${f.id}" style="margin-right:4px;background:#e6f7f1;color:#19aa78;">Thu phạt</button>
+                             <button class="btn-delete" data-action="waive-fine" data-id="${f.id}">Miễn</button>`
+                          : "—"
+                      }
+                    </td>
+                  </tr>`,
+                  )
+                  .join("")
+              : `<tr><td colspan="9" style="text-align:center;padding:25px">Chưa có phiếu phạt quá hạn nào.</td></tr>`
+          }
+        </tbody>
+      </table>
+    </div>`;
+}
+
+async function updateFineStatus(id, status) {
+  try {
+    const res = await fetch(API_FINES, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: Number(id), status }),
+    });
+    const result = await res.json();
+    if (result.success) {
+      notify(status === "DA_NOP" ? "Đã xác nhận thu tiền phạt." : "Đã miễn phạt.");
+      await fetchFines();
+    }
+  } catch (err) {
+    notify("Lỗi cập nhật trạng thái phạt!", false);
+  }
+}
+
+/* =====================================================
+   10. AUTOCOMPLETE (GỢI Ý TÌM KIẾM XỔ XUỐNG)
+===================================================== */
 
 function attachAutocomplete(inputEl, items, emptyText) {
   if (!inputEl) return;
@@ -1093,158 +1670,8 @@ function attachAutocomplete(inputEl, items, emptyText) {
   });
 }
 
-function openLoanForm() {
-  if (!readers.length || !books.some((book) => book.quantity > 0)) {
-    notify("Cần có độc giả và sách còn số lượng.", false);
-    return;
-  }
-
-  const autoLoanId = generateAutoId("PM", loans);
-
-  openModal({
-    title: "Lập phiếu mượn sách",
-    initial: {
-      id: autoLoanId,
-      borrowDate: today(),
-      dueDate: addDays(today(), 14),
-    },
-    fields: [
-      { name: "id", label: "Mã phiếu mượn (Tự động)", readonly: true },
-      {
-        name: "readerId",
-        label: "Mã độc giả",
-        placeholder: "Chọn hoặc nhập mã / tên độc giả...",
-      },
-      {
-        name: "bookId",
-        label: "Mã sách",
-        placeholder: "Chọn hoặc nhập mã / tên sách...",
-      },
-      {
-        name: "quantity",
-        label: "Số lượng mượn",
-        type: "number",
-        min: 1,
-        step: 1,
-        defaultValue: 1,
-      },
-      { name: "borrowDate", label: "Ngày mượn", type: "date", max: today() },
-      { name: "dueDate", label: "Hạn trả", type: "date" },
-    ],
-    onSubmit: async (data) => {
-      const payload = {
-        id: data.id.trim(),
-        readerId: data.readerId.trim(),
-        bookId: data.bookId.trim(),
-        quantity: Number(data.quantity),
-        borrowDate: data.borrowDate,
-        dueDate: data.dueDate,
-      };
-
-      if (payload.dueDate < payload.borrowDate) {
-        notify("Hạn trả không được sớm hơn ngày mượn.", false);
-        return false;
-      }
-
-      try {
-        const res = await fetch(API_LOANS, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const result = await res.json();
-
-        if (!result.success) {
-          notify(result.message || "Không thể lập phiếu mượn!", false);
-          return false;
-        }
-
-        notify("Đã lập phiếu mượn " + payload.id + ".");
-        await fetchBooks();
-        await fetchLoans();
-      } catch (err) {
-        notify("Không kết nối được tới server Java!", false);
-        return false;
-      }
-    },
-  });
-
-  attachAutocomplete(
-    $("#modal-readerId"),
-    readers.map((r) => ({
-      id: r.id,
-      title: r.name,
-      meta: r.phone || r.type || "Độc giả",
-    })),
-    "Không tìm thấy độc giả phù hợp",
-  );
-
-  attachAutocomplete(
-    $("#modal-bookId"),
-    books
-      .filter((b) => Number(b.quantity) > 0)
-      .map((b) => ({
-        id: b.id,
-        title: b.name,
-        meta: `Còn: ${b.quantity} cuốn`,
-      })),
-    "Không tìm thấy sách còn trong kho",
-  );
-}
-
-async function returnLoan(id) {
-  const loan = loans.find((x) => x.id === id);
-
-  if (!loan || loan.status !== "Đang mượn") return;
-
-  if (!confirm("Xác nhận trả sách của phiếu " + id + "?")) return;
-
-  try {
-    const res = await fetch(API_LOANS, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, returnDate: today() }),
-    });
-
-    const result = await res.json();
-
-    if (result.success) {
-      notify("Đã ghi nhận trả sách.");
-      await fetchBooks();
-      await fetchLoans();
-    } else {
-      notify(result.message || "Lỗi khi trả sách!", false);
-    }
-  } catch (err) {
-    console.error(err);
-    notify("Không kết nối được tới server Java!", false);
-  }
-}
-
-async function deleteLoan(id) {
-  if (!confirm("Bạn có chắc muốn xóa phiếu mượn " + id + "?")) return;
-
-  try {
-    const res = await fetch(`${API_LOANS}?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      notify("Đã xóa phiếu mượn.");
-      await fetchBooks();
-      await fetchLoans();
-    } else {
-      notify(result.message || "Lỗi khi xóa phiếu mượn!", false);
-    }
-  } catch (err) {
-    console.error(err);
-    notify("Không kết nối được tới server Java!", false);
-  }
-}
-
 /* =====================================================
-   9. XÓA - SỬA - TRẢ SÁCH
+   11. XỬ LÝ SỰ KIỆN XÓA - SỬA - GIA HẠN - TRẢ SÁCH
 ===================================================== */
 
 document.addEventListener("click", (event) => {
@@ -1321,8 +1748,12 @@ document.addEventListener("click", (event) => {
       .catch(() => notify("Không kết nối được tới server Java!", false));
   }
 
+  if (action === "extend-loan") {
+    openExtendLoanForm(id);
+  }
+
   if (action === "return-loan") {
-    returnLoan(id);
+    openReturnLoanForm(id);
   }
 
   if (action === "delete-loan") {
@@ -1339,189 +1770,310 @@ document.addEventListener("click", (event) => {
       })
       .catch(() => notify("Không kết nối được tới server Java!", false));
   }
+
+  if (action === "pay-fine") {
+    updateFineStatus(id, "DA_NOP");
+  }
+
+  if (action === "waive-fine") {
+    updateFineStatus(id, "MIEN_PHAT");
+  }
+
+  if (action === "edit-staff") {
+    const st = staffList.find((x) => String(x.id) === String(id));
+    if (st) openStaffForm(st);
+  }
 });
 
 /* =====================================================
-   10. TRA CỨU SÁCH VÀ ĐỘC GIẢ
+   12. LỊCH SỬ MƯỢN - TRẢ & NHẬT KÝ CHI TIẾT
 ===================================================== */
 
-function renderSearch() {
-  const input = $("#searchInput");
-  const results = $("#searchResults");
+function renderLoanHistory(keyword = $("#historySearch")?.value || "") {
+  const term = keyword.trim().toLowerCase();
+  const container = $("#historyTable");
+  if (!container) return;
 
-  if (!input || !results) return;
+  const rows = [...loans]
+    .filter((loan) => {
+      const reader = readers.find((r) => r.id === loan.readerId);
+      const bookNames = (loan.items || [])
+        .map((item) => {
+          const book = books.find((b) => b.id === item.bookId);
+          return book ? book.name : item.bookId;
+        })
+        .join(" ");
 
-  const term = input.value.trim().toLowerCase();
+      return [
+        loan.id,
+        loan.readerId,
+        reader?.name,
+        loan.borrowDate,
+        loan.dueDate,
+        loan.returnDate,
+        loan.status,
+        bookNames,
+      ].some((value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(term),
+      );
+    })
+    .sort((a, b) =>
+      String(b.borrowDate || "").localeCompare(String(a.borrowDate || "")),
+    );
 
-  // SỬA DÒNG NÀY: Thêm book.authorId vào bộ lọc
-  const bookResults = books.filter((book) =>
-    [book.id, book.name, book.author, book.authorId].some((value) =>
-      String(value || "").toLowerCase().includes(term),
-    ),
-  );
+  const total = $("#historyCount");
+  if (total) total.textContent = `${rows.length} phiếu mượn`;
 
-  const readerResults = readers.filter((reader) =>
-    [reader.id, reader.name, reader.phone].some((value) =>
-      String(value || "").toLowerCase().includes(term),
-    ),
-  );
+  container.innerHTML = `
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:850px">
+        <thead>
+          <tr>
+            <th>Mã phiếu</th>
+            <th>Độc giả</th>
+            <th>Sách đã mượn</th>
+            <th>Ngày mượn</th>
+            <th>Hạn trả</th>
+            <th>Ngày trả</th>
+            <th>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            rows.length
+              ? rows
+                  .map((loan) => {
+                    const reader = readers.find((r) => r.id === loan.readerId);
+                    const bookNames = (loan.items || [])
+                      .map((item) => {
+                        const book = books.find((b) => b.id === item.bookId);
+                        return `${book?.name || item.bookId} × ${item.quantity}`;
+                      })
+                      .join(", ");
 
-  results.innerHTML = `
-        <h3>Sách</h3>
-        ${
-          bookResults
-            .map(
-              (book) => `
-            <!-- SỬA DÒNG NÀY: Hiện kèm (TG001) ở kết quả tra cứu -->
-            <p>${escapeHTML(book.id)} — ${escapeHTML(book.name)} — ${escapeHTML(book.author)} (${escapeHTML(book.authorId || "")})</p>
-        `,
-            )
-            .join("") || "<p>Không tìm thấy sách.</p>"
-        }
+                    const isOverdue =
+                      loan.status === "Đang mượn" &&
+                      loan.dueDate &&
+                      loan.dueDate < today();
+                    const statusClass = isOverdue
+                      ? "overdue"
+                      : loan.status === "Đã trả"
+                        ? "returned"
+                        : "active";
+                    const statusText = isOverdue
+                      ? "Quá hạn"
+                      : loan.status || "Không xác định";
 
-        <h3>Độc giả</h3>
-        ${
-          readerResults
-            .map(
-              (reader) => `
-            <p>${escapeHTML(reader.id)} — ${escapeHTML(reader.name)} — ${escapeHTML(reader.phone)}</p>
-        `,
-            )
-            .join("") || "<p>Không tìm thấy độc giả.</p>"
-        }
-    `;
+                    return `
+                      <tr>
+                        <td><strong>${escapeHTML(loan.id)}</strong></td>
+                        <td>${escapeHTML(reader?.name || loan.readerId)}</td>
+                        <td>${escapeHTML(bookNames || "—")}</td>
+                        <td>${escapeHTML(loan.borrowDate || "—")}</td>
+                        <td>${escapeHTML(loan.dueDate || "—")}</td>
+                        <td>${escapeHTML(loan.returnDate || "—")}</td>
+                        <td><span class="loan-status ${statusClass}">${escapeHTML(statusText)}</span></td>
+                      </tr>
+                    `;
+                  })
+                  .join("")
+              : `
+                <tr>
+                  <td colspan="7" style="text-align:center;padding:30px">
+                    Không tìm thấy lịch sử mượn - trả.
+                  </td>
+                </tr>
+              `
+          }
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderHistoryLogs() {
+  const container = $("#historyLogTable");
+  if (!container) return;
+  if ($("#logCount")) $("#logCount").textContent = `${historyLogs.length} lượt thao tác`;
+
+  const actionLabels = {
+    MUON: { text: "Mượn sách", bg: "#eaf5fc", color: "#287bb0" },
+    GIAHAN: { text: "Gia hạn", bg: "#fff5e6", color: "#e29a31" },
+    TRA: { text: "Trả sách", bg: "#e5f7ef", color: "#15976d" },
+  };
+
+  container.innerHTML = `
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:900px">
+        <thead>
+          <tr>
+            <th>Thời gian</th><th>Mã phiếu</th><th>Độc giả</th><th>Sách</th>
+            <th>Hoạt động</th><th>Hạn cũ → Hạn mới</th><th>Ghi chú</th><th>Thủ thư</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            historyLogs.length
+              ? historyLogs
+                  .map((log) => {
+                    const badge = actionLabels[log.action] || { text: log.action, bg: "#eee", color: "#333" };
+                    const dueInfo =
+                      log.action === "GIAHAN"
+                        ? `${escapeHTML(log.oldDue)} → <strong>${escapeHTML(log.newDue)}</strong>`
+                        : escapeHTML(log.newDue || log.returnDate || "—");
+                    return `
+                      <tr>
+                        <td>${escapeHTML(log.time)}</td>
+                        <td><strong>${escapeHTML(log.loanId)}</strong></td>
+                        <td>${escapeHTML(log.readerName || "—")}</td>
+                        <td>${escapeHTML(log.bookName || log.bookId)}</td>
+                        <td><span style="padding:4px 9px;border-radius:12px;font-size:10px;font-weight:700;background:${badge.bg};color:${badge.color}">${badge.text}</span></td>
+                        <td>${dueInfo}</td>
+                        <td>${escapeHTML(log.note || "—")}</td>
+                        <td>${escapeHTML(log.staff || "Admin")}</td>
+                      </tr>`;
+                  })
+                  .join("")
+              : `<tr><td colspan="8" style="text-align:center;padding:25px">Chưa có nhật ký hoạt động nào.</td></tr>`
+          }
+        </tbody>
+      </table>
+    </div>`;
 }
 
 /* =====================================================
-   11. ADMIN DROPDOWN
+   13. QUẢN LÝ NHÂN VIÊN / THỦ THƯ
+===================================================== */
+
+function renderStaff(keyword = $("#staffSearch")?.value || "") {
+  const term = keyword.trim().toLowerCase();
+  const rows = staffList.filter((s) =>
+    [s.name, s.username, s.email, s.phone, s.role].some((v) =>
+      String(v || "").toLowerCase().includes(term),
+    ),
+  );
+  if ($("#staffCount")) $("#staffCount").textContent = `${rows.length} nhân viên`;
+  const container = $("#staffTable");
+  if (!container) return;
+
+  container.innerHTML = `
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;min-width:750px">
+        <thead>
+          <tr><th>Mã NV</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Email</th><th>SĐT</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr>
+        </thead>
+        <tbody>
+          ${
+            rows.length
+              ? rows
+                  .map(
+                    (s) => `
+                  <tr>
+                    <td><strong>#NV-${s.id}</strong></td>
+                    <td>${escapeHTML(s.name)}</td>
+                    <td>${escapeHTML(s.username)}</td>
+                    <td>${escapeHTML(s.email || "—")}</td>
+                    <td>${escapeHTML(s.phone || "—")}</td>
+                    <td><span style="padding:4px 9px;border-radius:12px;font-size:10px;font-weight:700;background:${s.role === "ADMIN" ? "#eee7fc" : "#eaf5fc"};color:${s.role === "ADMIN" ? "#7552c5" : "#2785bd"}">${escapeHTML(s.role)}</span></td>
+                    <td><span style="padding:4px 9px;border-radius:12px;font-size:10px;font-weight:700;background:${s.status === "HOATDONG" ? "#e5f7ef" : "#fff0f0"};color:${s.status === "HOATDONG" ? "#15976d" : "#d64d55"}">${s.status === "HOATDONG" ? "Hoạt động" : "Đã khóa"}</span></td>
+                    <td>
+                      <button class="btn-edit" data-action="edit-staff" data-id="${s.id}" title="Sửa / Khóa tài khoản">
+                        <i class="fa-regular fa-pen-to-square"></i> Sửa
+                      </button>
+                    </td>
+                  </tr>`,
+                  )
+                  .join("")
+              : `<tr><td colspan="8" style="text-align:center;padding:25px">Không có nhân viên phù hợp.</td></tr>`
+          }
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function openStaffForm(staff = null) {
+  openModal({
+    title: staff ? `Cập nhật nhân viên (${staff.username})` : "Thêm nhân viên / thủ thư mới",
+    initial: staff || { role: "THUTHU", status: "HOATDONG" },
+    fields: staff
+      ? [
+          { name: "name", label: "Họ và tên" },
+          { name: "email", label: "Email", type: "email", required: false },
+          { name: "phone", label: "Số điện thoại", required: false },
+          { name: "role", label: "Vai trò (ADMIN / THUTHU)" },
+          { name: "status", label: "Trạng thái (HOATDONG / KHOA)" },
+        ]
+      : [
+          { name: "name", label: "Họ và tên" },
+          { name: "username", label: "Tên đăng nhập" },
+          { name: "password", label: "Mật khẩu ban đầu", defaultValue: "123456" },
+          { name: "email", label: "Email", type: "email", required: false },
+          { name: "phone", label: "Số điện thoại", required: false },
+          { name: "role", label: "Vai trò (ADMIN / THUTHU)", defaultValue: "THUTHU" },
+        ],
+    onSubmit: async (data) => {
+      try {
+        const res = await fetch(API_STAFF, {
+          method: staff ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            staff
+              ? { id: staff.id, name: data.name, email: data.email, phone: data.phone, role: data.role.toUpperCase(), status: data.status.toUpperCase() }
+              : { name: data.name, username: data.username, password: data.password, email: data.email, phone: data.phone, role: data.role.toUpperCase() },
+          ),
+        });
+        const result = await res.json();
+        if (!result.success) {
+          notify(result.message || "Lỗi lưu thông tin nhân viên!", false);
+          return false;
+        }
+        notify(staff ? "Đã cập nhật nhân viên." : "Đã tạo tài khoản nhân viên mới.");
+        await fetchStaff();
+      } catch (err) {
+        notify("Lỗi kết nối server!", false);
+        return false;
+      }
+    },
+  });
+}
+
+/* =====================================================
+   14. ADMIN DROPDOWN, TÀI KHOẢN VÀ CÀI ĐẶT
 ===================================================== */
 
 function setupAdminDropdown() {
   const adminButton = $("#adminButton");
   const adminDropdown = $("#adminDropdown");
-
   if (!adminButton || !adminDropdown) return;
 
   adminButton.addEventListener("click", (event) => {
     event.stopPropagation();
-
     adminDropdown.classList.toggle("show");
-
     const arrow = $(".fa-chevron-down", adminButton);
     arrow?.classList.toggle("rotate");
   });
 
   document.addEventListener("click", (event) => {
-    if (
-      !adminDropdown.contains(event.target) &&
-      !adminButton.contains(event.target)
-    ) {
+    if (!adminDropdown.contains(event.target) && !adminButton.contains(event.target)) {
       adminDropdown.classList.remove("show");
       $(".fa-chevron-down", adminButton)?.classList.remove("rotate");
     }
   });
-
-  // Nếu các mục trong dropdown có data-page-link,
-  // sự kiện chuyển trang sẽ được xử lý ở phần bên dưới.
 }
 
-/* =====================================================
-   12. TÌM KIẾM NHANH TRÊN TOPBAR
-===================================================== */
-
-function setupTopSearch() {
-  const searchBox = $("#topSearchBox");
-  const searchInput = $("#topSearchInput");
-  const searchIcon = $("#topSearchIcon");
-  const searchMenu = $("#topSearchMenu");
-
-  if (!searchInput) return;
-
-  function openSearchMenu() {
-    searchMenu?.classList.add("show");
-    searchBox?.classList.add("active");
-  }
-
-  function closeSearchMenu() {
-    searchMenu?.classList.remove("show");
-    searchBox?.classList.remove("active");
-  }
-
-  searchIcon?.addEventListener("click", (event) => {
-    event.stopPropagation();
-
-    if (searchMenu?.classList.contains("show")) {
-      closeSearchMenu();
-    } else {
-      openSearchMenu();
-    }
-  });
-
-  searchInput.addEventListener("focus", openSearchMenu);
-
-  // Nhấn Enter chỉ mở lựa chọn tìm kiếm, không tự chuyển trang.
-  searchInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      openSearchMenu();
-    }
-
-    if (event.key === "Escape") {
-      closeSearchMenu();
-    }
-  });
-
-  $$("[data-top-search-type]").forEach((item) => {
-    item.addEventListener("click", (event) => {
-      event.preventDefault();
-
-      const searchInputMain = $("#searchInput");
-      const type = item.dataset.topSearchType;
-
-      if (searchInputMain) {
-        searchInputMain.value = searchInput.value.trim();
-      }
-
-      $$(".search-type").forEach((typeItem) => {
-        typeItem.classList.toggle("active", typeItem.dataset.type === type);
-      });
-
-      showPage("search");
-      renderSearch();
-      closeSearchMenu();
-    });
-  });
-
-  // Nếu giao diện dùng các nút .search-type thay cho
-  // [data-top-search-type], vẫn cho phép chọn loại tìm kiếm.
-  $$(".search-type").forEach((item) => {
-    item.addEventListener("click", () => {
-      $$(".search-type").forEach((other) => {
-        other.classList.toggle("active", other === item);
-      });
-    });
-  });
-
-  document.addEventListener("click", (event) => {
-    if (
-      !searchBox?.contains(event.target) &&
-      !searchMenu?.contains(event.target)
-    ) {
-      closeSearchMenu();
-    }
-  });
-}
-/* =====================================================
-   13. TÀI KHOẢN VÀ CÀI ĐẶT
-===================================================== */
 function setupAccountAndSettings() {
   const defaultAccount = {
-    username: "admin",
-    password: "123456",
-    fullName: "Admin",
-    email: "admin@sachtot.edu.vn",
-    role: "Quản trị viên thư viện",
+    username: sessionStorage.getItem("lib_username") || "admin",
+    fullName: sessionStorage.getItem("lib_fullname") || "Admin",
+    email: sessionStorage.getItem("lib_email") || "admin@sachtot.edu.vn",
+    role: sessionStorage.getItem("lib_role") || "ADMIN",
   };
+
+  if (defaultAccount.role !== "ADMIN" && $("#menuStaffItem")) {
+    $("#menuStaffItem").style.display = "none";
+  }
 
   const defaultSettings = {
     libraryName: "Sách tốt",
@@ -1530,8 +2082,12 @@ function setupAccountAndSettings() {
     finePerDay: 5000,
   };
 
-  let account = JSON.parse(localStorage.getItem("lib_account")) || defaultAccount;
-  let settings = JSON.parse(localStorage.getItem("lib_settings")) || defaultSettings;
+  let account = {
+    ...defaultAccount,
+    ...(JSON.parse(localStorage.getItem("lib_account")) || {}),
+  };
+  let settings =
+    JSON.parse(localStorage.getItem("lib_settings")) || defaultSettings;
 
   function renderAccountAndSettings() {
     if ($("#adminButton span")) $("#adminButton span").textContent = account.fullName;
@@ -1540,7 +2096,10 @@ function setupAccountAndSettings() {
     if ($("#accUsername")) $("#accUsername").value = account.username;
     if ($("#accFullName")) $("#accFullName").value = account.fullName;
     if ($("#accEmail")) $("#accEmail").value = account.email;
-    if ($("#accRole")) $("#accRole").value = account.role;
+    if ($("#accRole")) {
+      $("#accRole").value =
+        account.role === "ADMIN" ? "Quản trị viên (ADMIN)" : "Thủ thư (THUTHU)";
+    }
 
     if ($("#setLibraryName")) $("#setLibraryName").value = settings.libraryName;
     if ($("#setDefaultDays")) $("#setDefaultDays").value = settings.defaultDays;
@@ -1550,7 +2109,6 @@ function setupAccountAndSettings() {
 
   renderAccountAndSettings();
 
-  // Lưu thông tin hồ sơ
   $("#accountForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     account.fullName = $("#accFullName").value.trim();
@@ -1560,29 +2118,48 @@ function setupAccountAndSettings() {
     notify("Đã lưu thông tin tài khoản.");
   });
 
-  // Đổi mật khẩu
-  $("#passwordForm")?.addEventListener("submit", (e) => {
+  $("#forgotPassInApp")?.addEventListener("click", (e) => {
     e.preventDefault();
-    const oldPass = $("#oldPassword").value;
-    const newPass = $("#newPassword").value;
-    const confirmPass = $("#confirmPassword").value;
-
-    if (oldPass !== account.password) {
-      notify("Mật khẩu hiện tại không đúng!", false);
-      return;
-    }
-    if (newPass !== confirmPass) {
-      notify("Xác nhận mật khẩu mới không khớp!", false);
-      return;
-    }
-
-    account.password = newPass;
-    localStorage.setItem("lib_account", JSON.stringify(account));
-    $("#passwordForm").reset();
-    notify("Đã đổi mật khẩu thành công!");
+    openModal({
+      title: "Đặt lại mật khẩu mới",
+      fields: [
+        {
+          name: "email",
+          label: `Nhập Email đã đăng ký (${account.username})`,
+          type: "email",
+          placeholder: "Nhập email để xác minh...",
+        },
+        {
+          name: "newPassword",
+          label: "Mật khẩu mới",
+          type: "password",
+          placeholder: "Tối thiểu 4 ký tự...",
+        },
+        {
+          name: "confirmPassword",
+          label: "Xác nhận mật khẩu mới",
+          type: "password",
+        },
+      ],
+      onSubmit: (data) => {
+        if (data.email.trim().toLowerCase() !== account.email.toLowerCase()) {
+          notify("Email không khớp với hồ sơ tài khoản!", false);
+          return false;
+        }
+        if (data.newPassword.length < 4) {
+          notify("Mật khẩu mới phải từ 4 ký tự trở lên!", false);
+          return false;
+        }
+        if (data.newPassword !== data.confirmPassword) {
+          notify("Xác nhận mật khẩu mới không khớp!", false);
+          return false;
+        }
+        $("#passwordForm")?.reset();
+        notify("Đã đặt lại mật khẩu mới thành công!");
+      },
+    });
   });
 
-  // Lưu cài đặt hệ thống
   $("#settingsForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     settings = {
@@ -1595,22 +2172,13 @@ function setupAccountAndSettings() {
     renderAccountAndSettings();
     notify("Đã lưu cấu hình hệ thống.");
   });
-
-  // Đăng xuất sang trang login.html riêng
-  $("#logoutButton")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    if (!confirm("Bạn có chắc muốn đăng xuất?")) return;
-    sessionStorage.removeItem("lib_logged_in");
-    window.location.href = "login.html";
-  });
 }
 
 /* =====================================================
-   14. KHỞI ĐỘNG VÀ GẮN SỰ KIỆN
+   15. KHỞI ĐỘNG VÀ GẮN SỰ KIỆN
 ===================================================== */
 
 function startLibrary() {
-  // Sidebar: chuyển trang
   $$(".menu-item").forEach((item) => {
     item.addEventListener("click", (event) => {
       event.preventDefault();
@@ -1618,81 +2186,63 @@ function startLibrary() {
     });
   });
 
-  // Nút xem chi tiết và các thẻ chức năng nhanh
   $$("[data-page-link]").forEach((item) => {
     item.addEventListener("click", (event) => {
       event.preventDefault();
-
       const pageName = item.dataset.pageLink;
-
       if (pageTitles[pageName]) {
         showPage(pageName);
-
         if (pageName === "borrow") {
-          // Hiển thị lại toàn bộ phiếu mượn
           loanFilter = "all";
-
-          $$("[data-loan-filter]").forEach((card) => {
-            card.classList.remove("active-filter");
-          });
-
+          $$("[data-loan-filter]").forEach((card) =>
+            card.classList.remove("active-filter"),
+          );
           renderLoans();
         }
       }
     });
   });
 
-  // Nút thêm dữ liệu
   $("#addBookButton")?.addEventListener("click", () => openBookForm());
   $("#addReaderButton")?.addEventListener("click", () => openReaderForm());
   $("#addLoanButton")?.addEventListener("click", openLoanForm);
+  $("#addStaffButton")?.addEventListener("click", () => openStaffForm());
 
-  // Tìm kiếm tại từng bảng
-  $("#bookSearch")?.addEventListener("input", (event) => {
-    renderBooks(event.target.value);
+  $("#dashboardRefresh")?.addEventListener("click", () => {
+    Promise.all([
+      fetchBooks(),
+      fetchReaders(),
+      fetchLoans(),
+      fetchLoanDetails(),
+      fetchFines(),
+      fetchHistoryLogs(),
+    ]);
+    notify("Đã làm mới dữ liệu.");
   });
 
-  $("#readerSearch")?.addEventListener("input", (event) => {
-    renderReaders(event.target.value);
-  });
+  $("#bookSearch")?.addEventListener("input", (e) => renderBooks(e.target.value));
+  $("#readerSearch")?.addEventListener("input", (e) => renderReaders(e.target.value));
+  $("#loanSearch")?.addEventListener("input", (e) => renderLoans(e.target.value));
+  $("#historySearch")?.addEventListener("input", (e) => renderLoanHistory(e.target.value));
+  $("#staffSearch")?.addEventListener("input", (e) => renderStaff(e.target.value));
 
-  $("#loanSearch")?.addEventListener("input", (event) => {
-    renderLoans(event.target.value);
-  });
-
-  // Lọc danh sách khi nhấn vào các ô thống kê
-  // Lọc danh sách khi nhấn vào các ô thống kê
-$$("[data-loan-filter]").forEach((card) => {
-  card.addEventListener("click", () => {
-
-    const selectedFilter = card.dataset.loanFilter;
-
-    // Bấm lại thẻ đang chọn thì hiển thị tất cả
-    if (loanFilter === selectedFilter) {
-      loanFilter = "all";
-    } else {
-      loanFilter = selectedFilter;
-    }
-
-    // Cập nhật trạng thái thẻ được chọn
-    $$("[data-loan-filter]").forEach((item) => {
-      item.classList.toggle(
-        "active-filter",
-        item.dataset.loanFilter === loanFilter
-      );
+  $$("[data-loan-filter]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const selectedFilter = card.dataset.loanFilter;
+      loanFilter = loanFilter === selectedFilter ? "all" : selectedFilter;
+      $$("[data-loan-filter]").forEach((item) => {
+        item.classList.toggle(
+          "active-filter",
+          item.dataset.loanFilter === loanFilter,
+        );
+      });
+      renderLoans();
     });
-
-    renderLoans();
   });
-});
 
-  $("#searchInput")?.addEventListener("input", renderSearch);
-
-  // Sidebar trên máy tính và điện thoại
   $("#menuToggle")?.addEventListener("click", () => {
     const sidebar = $(".sidebar");
     if (!sidebar) return;
-
     if (window.innerWidth <= 800) {
       sidebar.classList.toggle("open");
     } else {
@@ -1701,30 +2251,23 @@ $$("[data-loan-filter]").forEach((card) => {
     }
   });
 
-  // Chuông thông báo
   $("#notificationBell")?.addEventListener("click", () => {
     notify("Hệ thống quản lý thư viện đang hoạt động.");
   });
 
-  // Tìm kiếm nhanh
-  setupTopSearch();
-
-  // Menu Admin
   setupAdminDropdown();
+  setupAccountAndSettings();
 
-  // Khởi tạo dữ liệu
   fetchBooks();
+  fetchCategories();
   fetchReaders();
   fetchLoans();
   fetchAuthors();
   fetchLoanDetails();
-  setupAccountAndSettings();
-  updateDashboard();
+  fetchFines();
+  fetchHistoryLogs();
+  fetchStaff();
 }
-
-/* =====================================================
-   14. CHẠY ỨNG DỤNG
-===================================================== */
 
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", startLibrary);
