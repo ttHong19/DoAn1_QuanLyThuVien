@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập | Sách tốt</title>
+    <link rel="icon" type="image/png" href="icon.png">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 35px;
+            background: #e9ebf2;
+        }
+
+        /* KHUNG LOGIN */
+        .login-container {
+            width: 100%;
+            max-width: 1220px;
+            min-height: 790px;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1.08fr 0.92fr;
+            gap: 35px;
+            background: #ffffff;
+            border-radius: 27px;
+            box-shadow: 0 15px 50px rgba(28, 40, 65, 0.08);
+        }
+
+        /* ẢNH BÊN TRÁI */
+        .login-image {
+            position: relative;
+            min-height: 730px;
+            overflow: hidden;
+            border-radius: 18px;
+            background-image: url("tree-bg.png");
+            background-size: cover;
+            background-position: center;
+        }
+
+        .login-image::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(12, 32, 51, 0.72),
+                transparent 52%
+            );
+        }
+
+        .image-caption {
+            position: absolute;
+            z-index: 2;
+            left: 35px;
+            right: 35px;
+            bottom: 35px;
+            color: white;
+        }
+
+        .image-caption .tag {
+            display: inline-flex;
+            padding: 8px 13px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,.35);
+            border-radius: 30px;
+            background: rgba(255,255,255,.14);
+            backdrop-filter: blur(8px);
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        .image-caption h1 {
+            font-size: 32px;
+            line-height: 1.35;
+            font-weight: 750;
+            margin-bottom: 12px;
+        }
+
+        .image-caption p {
+            max-width: 400px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: rgba(255,255,255,.83);
+        }
+
+        /* BÊN PHẢI */
+        .login-right {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 35px 45px;
+        }
+
+        .login-content {
+            width: 100%;
+            max-width: 390px;
+        }
+
+        /* LOGO */
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 36px;
+        }
+
+        .brand img {
+            width: 43px;
+            height: 43px;
+            object-fit: contain;
+        }
+
+        .brand-text h3 {
+            color: #244661;
+            font-size: 15px;
+            font-weight: 750;
+        }
+
+        .brand-text p {
+            margin-top: 3px;
+            font-size: 11px;
+            color: #8a98a8;
+        }
+
+        /* TIÊU ĐỀ */
+        .form-heading {
+            margin-bottom: 28px;
+        }
+
+        .form-heading h2 {
+            font-size: 26px;
+            color: #1c2d40;
+            font-weight: 750;
+            margin-bottom: 9px;
+        }
+
+        .form-heading p {
+            color: #8792a0;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* FORM */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #405064;
+            font-size: 12px;
+            font-weight: 650;
+            margin-bottom: 9px;
+        }
+
+        .input-box {
+            height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 14px;
+            border: 1px solid #dce2e9;
+            border-radius: 9px;
+            background: #ffffff;
+            transition: .2s;
+        }
+
+        .input-box:focus-within {
+            border-color: #1788c8;
+            box-shadow: 0 0 0 3px rgba(23,136,200,.09);
+        }
+
+        .input-box > i {
+            width: 17px;
+            color: #8695a7;
+            font-size: 14px;
+        }
+
+        .input-box input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: #27394d;
+            font-size: 13px;
+        }
+
+        .input-box input::placeholder {
+            color: #aab2bc;
+        }
+
+        .password-toggle {
+            border: none;
+            background: transparent;
+            color: #738398;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .password-toggle:hover {
+            color: #1686c5;
+        }
+
+        /* REMEMBER + FORGOT */
+        .form-options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 2px 0 23px;
+        }
+
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #687587;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .remember input {
+            accent-color: #1687c6;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        .forgot-link {
+            color: #1685c4;
+            font-size: 11px;
+            font-weight: 650;
+            text-decoration: none;
+        }
+
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
+
+        /* BUTTON */
+        .btn-login {
+            width: 100%;
+            height: 47px;
+            border: none;
+            border-radius: 9px;
+            background: #1685c4;
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .btn-login:hover {
+            background: #106da4;
+            box-shadow: 0 5px 15px rgba(22,133,196,.18);
+            transform: translateY(-1px);
+        }
+
+        .btn-login:disabled {
+            opacity: .7;
+            cursor: wait;
+            transform: none;
+        }
+
+        /* THÔNG BÁO */
+        .msg {
+            min-height: 19px;
+            margin: 0 0 9px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #d74747;
+        }
+
+        .msg.ok {
+            color: #15966d;
+        }
+
+        /* FOOTER */
+        .login-footer {
+            margin-top: 27px;
+            text-align: center;
+            color: #8993a0;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .login-footer span {
+            color: #1685c4;
+            font-weight: 700;
+        }
+
+        /* QUÊN MẬT KHẨU */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-top: 20px;
+            color: #1685c4;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* RESPONSIVE TABLET */
+        @media (max-width: 1000px) {
+            body {
+                padding: 20px;
+            }
+
+            .login-container {
+                min-height: 680px;
+                grid-template-columns: 1fr 1fr;
+                padding: 22px;
+                gap: 20px;
+            }
+
+            .login-image {
+                min-height: 635px;
+            }
+
+            .login-right {
+                padding: 25px;
+            }
+
+            .image-caption h1 {
+                font-size: 25px;
+            }
+        }
+
+        /* RESPONSIVE MOBILE */
+        @media (max-width: 700px) {
+            body {
+                padding: 15px;
+                align-items: flex-start;
+            }
+
+            .login-container {
+                max-width: 480px;
+                min-height: auto;
+                display: flex;
+                flex-direction: column;
+                padding: 14px;
+                gap: 0;
+                border-radius: 20px;
+            }
+
+            .login-image {
+                min-height: 260px;
+                height: 260px;
+                background-position: center 40%;
+                border-radius: 13px;
+            }
+
+            .image-caption {
+                left: 22px;
+                bottom: 20px;
+                right: 22px;
+            }
+
+            .image-caption .tag {
+                margin-bottom: 8px;
+                padding: 6px 10px;
+                font-size: 9px;
+            }
+
+            .image-caption h1 {
+                font-size: 22px;
+                margin-bottom: 5px;
+            }
+
+            .image-caption p {
+                font-size: 11px;
+                line-height: 1.5;
+            }
+
+            .login-right {
+                padding: 28px 12px 20px;
+            }
+
+            .brand {
+                margin-bottom: 24px;
+            }
+
+            .form-heading h2 {
+                font-size: 23px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .login-right {
+                padding-left: 6px;
+                padding-right: 6px;
+            }
+
+            .form-heading h2 {
+                font-size: 21px;
+            }
+
+            .form-options {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <!-- ẢNH THƯ VIỆN -->
+        <div class="login-image">
+            <div class="image-caption">
+                <span class="tag">
+                    <i class="fa-solid fa-book-open"></i>&nbsp; SÁCH TỐT LIBRARY
+                </span>
+
+                <h1>Khám phá tri thức.<br>Lan tỏa tương lai.</h1>
+
+                <p>
+                    Không gian quản lý và kết nối tri thức.
+                    Mỗi cuốn sách là một hành trình mới.
+                </p>
+            </div>
+        </div>
+
+        <!-- FORM ĐĂNG NHẬP -->
+        <div class="login-right">
+            <div class="login-content">
+
+                <!-- BRAND -->
+                <div class="brand">
+                    <img src="H_logo.png" alt="Logo Sách tốt">
+
+                    <div class="brand-text">
+                        <h3>Sách tốt</h3>
+                        <p>Library Management System</p>
+                    </div>
+                </div>
+
+                <!-- FORM LOGIN -->
+                <div id="loginSection">
+
+                    <div class="form-heading">
+                        <h2 id="formTitle">Đăng nhập hệ thống</h2>
+                        <p id="formSub">
+                            Chào mừng trở lại. Đăng nhập để tiếp tục.
+                        </p>
+                    </div>
+
+                    <form id="loginForm">
+
+                        <div class="form-group">
+                            <label for="loginUser">Tên đăng nhập</label>
+
+                            <div class="input-box">
+                                <i class="fa-solid fa-user"></i>
+
+                                <input type="text"
+                                       id="loginUser"
+                                       placeholder="Nhập tên tài khoản"
+                                       autocomplete="username"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="loginPass">Mật khẩu</label>
+
+                            <div class="input-box">
+                                <i class="fa-solid fa-lock"></i>
+
+                                <input type="password"
+                                       id="loginPass"
+                                       placeholder="Nhập mật khẩu"
+                                       autocomplete="current-password"
+                                       required>
+
+                                <button type="button"
+                                        class="password-toggle"
+                                        id="togglePassword"
+                                        aria-label="Hiện mật khẩu">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-options">
+                            <label class="remember">
+                                <input type="checkbox" id="rememberUser">
+                                Ghi nhớ tài khoản
+                            </label>
+
+                            <a href="#" class="forgot-link" id="toForgotBtn">
+                                Quên mật khẩu?
+                            </a>
+                        </div>
+
+                        <div id="loginMsg" class="msg"></div>
+
+                        <button type="submit" class="btn-login" id="loginButton">
+                            Đăng nhập
+                        </button>
+
+                    </form>
+
+                    <div class="login-footer">
+                        Hệ thống quản lý thư viện <span>Sách tốt</span>
+                    </div>
+                </div>
+
+                <!-- FORM QUÊN MẬT KHẨU -->
+                <div id="forgotSection" class="hidden">
+
+                    <div class="form-heading">
+                        <h2 id="forgotTitle">Khôi phục mật khẩu</h2>
+                        <p>Nhập thông tin tài khoản để tiếp tục.</p>
+                    </div>
+
+                    <form id="forgotForm">
+
+                        <div class="form-group">
+                            <label for="fgUser">Tên đăng nhập</label>
+
+                            <div class="input-box">
+                                <i class="fa-solid fa-user"></i>
+
+                                <input type="text"
+                                       id="fgUser"
+                                       placeholder="Nhập tên đăng nhập"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fgEmail">Email đăng ký</label>
+
+                            <div class="input-box">
+                                <i class="fa-solid fa-envelope"></i>
+
+                                <input type="email"
+                                       id="fgEmail"
+                                       placeholder="Nhập email"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="fgNewPass">Mật khẩu mới</label>
+
+                            <div class="input-box">
+                                <i class="fa-solid fa-key"></i>
+
+                                <input type="password"
+                                       id="fgNewPass"
+                                       placeholder="Nhập mật khẩu mới"
+                                       minlength="4"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div id="fgMsg" class="msg"></div>
+
+                        <button type="submit" class="btn-login">
+                            Đặt lại mật khẩu
+                        </button>
+
+                    </form>
+
+                    <a href="#" class="back-link" id="toLoginBtn">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        Quay lại đăng nhập
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE =
+            window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1"
+                ? "http://localhost:8080"
+                : "https://waters-polo-entries-health.trycloudflare.com";
+
+        const loginForm = document.getElementById("loginForm");
+        const forgotForm = document.getElementById("forgotForm");
+
+        const loginSection = document.getElementById("loginSection");
+        const forgotSection = document.getElementById("forgotSection");
+
+        // GHI NHỚ TÊN TÀI KHOẢN
+        const rememberUser = document.getElementById("rememberUser");
+        const loginUser = document.getElementById("loginUser");
+
+        const savedUsername = localStorage.getItem("lib_remember_username");
+
+        if (savedUsername) {
+            loginUser.value = savedUsername;
+            rememberUser.checked = true;
+        }
+
+        // HIỆN / ẨN MẬT KHẨU
+        document.getElementById("togglePassword").onclick = function () {
+            const passwordInput = document.getElementById("loginPass");
+            const icon = this.querySelector("i");
+
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                icon.classList.replace("fa-eye", "fa-eye-slash");
+            } else {
+                passwordInput.type = "password";
+                icon.classList.replace("fa-eye-slash", "fa-eye");
+            }
+        };
+
+        // CHUYỂN SANG QUÊN MẬT KHẨU
+        document.getElementById("toForgotBtn").onclick = function (e) {
+            e.preventDefault();
+
+            loginSection.classList.add("hidden");
+            forgotSection.classList.remove("hidden");
+        };
+
+        // QUAY LẠI ĐĂNG NHẬP
+        document.getElementById("toLoginBtn").onclick = function (e) {
+            e.preventDefault();
+
+            forgotSection.classList.add("hidden");
+            loginSection.classList.remove("hidden");
+
+            document.getElementById("fgMsg").textContent = "";
+        };
+
+        // ĐĂNG NHẬP
+        loginForm.onsubmit = async function (e) {
+            e.preventDefault();
+
+            const username = loginUser.value.trim();
+            const password = document.getElementById("loginPass").value;
+            const msg = document.getElementById("loginMsg");
+            const button = document.getElementById("loginButton");
+
+            msg.textContent = "Đang xác thực tài khoản...";
+            msg.className = "msg";
+
+            button.disabled = true;
+            button.textContent = "Đang đăng nhập...";
+
+            try {
+                const res = await fetch(`${API_BASE}/api/login`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        username,
+                        password
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+
+                    // GHI NHỚ TÀI KHOẢN NẾU ĐƯỢC CHỌN
+                    if (rememberUser.checked) {
+                        localStorage.setItem("lib_remember_username", username);
+                    } else {
+                        localStorage.removeItem("lib_remember_username");
+                    }
+
+                    sessionStorage.setItem("lib_logged_in", "true");
+                    sessionStorage.setItem("lib_username", data.username);
+                    sessionStorage.setItem("lib_staff_id", data.maNV || "");
+                    sessionStorage.setItem("lib_fullname", data.fullName || data.username);
+                    sessionStorage.setItem("lib_role", data.role || "THUTHU");
+                    sessionStorage.setItem("lib_email", data.email || "");
+
+                    window.location.replace("index.html");
+
+                } else {
+                    msg.textContent = data.error || "Tên đăng nhập hoặc mật khẩu không chính xác!";
+                }
+
+            } catch (error) {
+                console.error("Lỗi đăng nhập:", error);
+                msg.textContent = "Không thể kết nối đến máy chủ!";
+            } finally {
+                button.disabled = false;
+                button.textContent = "Đăng nhập";
+            }
+        };
+
+        // QUÊN MẬT KHẨU
+        forgotForm.onsubmit = async function (e) {
+            e.preventDefault();
+
+            const msg = document.getElementById("fgMsg");
+
+            msg.textContent =
+                "Chức năng đặt lại mật khẩu cần được kết nối API từ Server Java.";
+        };
+    </script>
+
+</body>
+</html>

@@ -187,11 +187,22 @@ async function fetchLoans() {
 async function fetchFines() {
   try {
     const res = await fetch(API_FINES);
+
+    if (!res.ok) {
+      throw new Error("API phiếu phạt trả về lỗi: " + res.status);
+    }
+
     fines = await res.json();
+
+    if (!Array.isArray(fines)) {
+      throw new Error("Dữ liệu phiếu phạt không đúng định dạng.");
+    }
+
     renderFines();
     updateDashboard();
   } catch (err) {
     console.error("Lỗi tải danh sách phiếu phạt:", err);
+    notify("Không tải được danh sách phiếu phạt!", false);
   }
 }
 
@@ -309,6 +320,10 @@ function showPage(pageName) {
 
   if (window.innerWidth <= 800) {
     $(".sidebar")?.classList.remove("open");
+  }
+
+  if (pageName === "borrow") {
+    fetchFines();
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -892,7 +907,13 @@ function openBookForm(book = null) {
         max: new Date().getFullYear(),
       },
       { name: "category", label: "Thể loại (Chọn hoặc nhập mới)" },
-      { name: "price", label: "Giá sách (VNĐ)", type: "number", min: 0, step: 1000 },
+      {
+        name: "price",
+        label: "Giá sách (VNĐ)",
+        type: "number",
+        min: 0,
+        step: 1000,
+      },
       { name: "quantity", label: "Số lượng", type: "number", min: 0, step: 1 },
     ],
     onSubmit: async (data) => {
@@ -912,12 +933,22 @@ function openBookForm(book = null) {
         return false;
       }
 
-      if (!item.id || !item.name || !item.author || !item.publisher || !item.category) {
+      if (
+        !item.id ||
+        !item.name ||
+        !item.author ||
+        !item.publisher ||
+        !item.category
+      ) {
         notify("Vui lòng điền đầy đủ thông tin.", false);
         return false;
       }
 
-      if (!Number.isInteger(item.year) || item.year < 1000 || item.year > new Date().getFullYear()) {
+      if (
+        !Number.isInteger(item.year) ||
+        item.year < 1000 ||
+        item.year > new Date().getFullYear()
+      ) {
         notify("Năm xuất bản không hợp lệ.", false);
         return false;
       }
@@ -953,7 +984,9 @@ function openBookForm(book = null) {
           return false;
         }
 
-        notify(book ? "Đã cập nhật sách vào MySQL." : "Đã thêm sách vào MySQL.");
+        notify(
+          book ? "Đã cập nhật sách vào MySQL." : "Đã thêm sách vào MySQL.",
+        );
         await Promise.all([fetchBooks(), fetchCategories(), fetchAuthors()]);
         renderLoans();
       } catch (err) {
@@ -970,7 +1003,9 @@ function openBookForm(book = null) {
   const syncAuthorId = () => {
     const val = authorInput.value.trim().toLowerCase();
     const foundAuthor = authors.find((a) => a.name.toLowerCase() === val);
-    const foundInBooks = books.find((b) => String(b.author || "").toLowerCase() === val);
+    const foundInBooks = books.find(
+      (b) => String(b.author || "").toLowerCase() === val,
+    );
 
     if (foundAuthor) {
       authorIdInput.value = foundAuthor.id;
@@ -1021,7 +1056,12 @@ function renderReaderTypeBadge(type) {
 
 function renderStatusBadge(status) {
   const s = (status || "").trim().toUpperCase();
-  if (s === "HOATDONG" || s === "HOẠT ĐỘNG" || s === "ĐÃ TRẢ" || s === "DA_TRA") {
+  if (
+    s === "HOATDONG" ||
+    s === "HOẠT ĐỘNG" ||
+    s === "ĐÃ TRẢ" ||
+    s === "DA_TRA"
+  ) {
     return `<span class="badge-pill badge-active">${s === "HOATDONG" ? "Hoạt động" : status}</span>`;
   }
   if (s === "ĐANG MƯỢN" || s === "DANG_MUON") {
@@ -1112,9 +1152,17 @@ function openReaderForm(reader = null) {
       { name: "id", label: "Mã độc giả (Tự động)", readonly: true },
       { name: "name", label: "Họ và tên" },
       { name: "birthday", label: "Ngày sinh", type: "date", max: today() },
-      { name: "gender", label: "Giới tính", placeholder: "Chọn hoặc nhập giới tính..." },
+      {
+        name: "gender",
+        label: "Giới tính",
+        placeholder: "Chọn hoặc nhập giới tính...",
+      },
       { name: "phone", label: "Số điện thoại", type: "tel" },
-      { name: "type", label: "Loại độc giả", placeholder: "Chọn hoặc nhập loại độc giả..." },
+      {
+        name: "type",
+        label: "Loại độc giả",
+        placeholder: "Chọn hoặc nhập loại độc giả...",
+      },
     ],
     onSubmit: async (data) => {
       const item = {
@@ -1126,7 +1174,14 @@ function openReaderForm(reader = null) {
         type: data.type.trim(),
       };
 
-      if (!item.id || !item.name || !item.birthday || !item.gender || !item.phone || !item.type) {
+      if (
+        !item.id ||
+        !item.name ||
+        !item.birthday ||
+        !item.gender ||
+        !item.phone ||
+        !item.type
+      ) {
         notify("Vui lòng điền đầy đủ thông tin.", false);
         return false;
       }
@@ -1307,9 +1362,12 @@ function renderLoans(keyword = $("#loanSearch")?.value || "") {
     (l) => l.status === "Đang mượn" && l.dueDate && l.dueDate < todayStr,
   ).length;
 
-  if ($("#borrowCardReturned")) $("#borrowCardReturned").textContent = returnedBooksCount;
-  if ($("#borrowCardBooks")) $("#borrowCardBooks").textContent = activeBooksCount;
-  if ($("#borrowCardOverdue")) $("#borrowCardOverdue").textContent = overdueLoansCount;
+  if ($("#borrowCardReturned"))
+    $("#borrowCardReturned").textContent = returnedBooksCount;
+  if ($("#borrowCardBooks"))
+    $("#borrowCardBooks").textContent = activeBooksCount;
+  if ($("#borrowCardOverdue"))
+    $("#borrowCardOverdue").textContent = overdueLoansCount;
 }
 
 function openLoanForm() {
@@ -1331,9 +1389,24 @@ function openLoanForm() {
     },
     fields: [
       { name: "id", label: "Mã phiếu mượn (Tự động)", readonly: true },
-      { name: "readerId", label: "Mã độc giả", placeholder: "Chọn hoặc nhập mã / tên độc giả..." },
-      { name: "bookId", label: "Mã sách", placeholder: "Chọn hoặc nhập mã / tên sách..." },
-      { name: "quantity", label: "Số lượng mượn", type: "number", min: 1, step: 1, defaultValue: 1 },
+      {
+        name: "readerId",
+        label: "Mã độc giả",
+        placeholder: "Chọn hoặc nhập mã / tên độc giả...",
+      },
+      {
+        name: "bookId",
+        label: "Mã sách",
+        placeholder: "Chọn hoặc nhập mã / tên sách...",
+      },
+      {
+        name: "quantity",
+        label: "Số lượng mượn",
+        type: "number",
+        min: 1,
+        step: 1,
+        defaultValue: 1,
+      },
       { name: "borrowDate", label: "Ngày mượn", type: "date", max: today() },
       { name: "dueDate", label: "Hạn trả", type: "date" },
     ],
@@ -1367,7 +1440,12 @@ function openLoanForm() {
         }
 
         notify("Đã lập phiếu mượn " + payload.id + ".");
-        await Promise.all([fetchBooks(), fetchLoans(), fetchLoanDetails(), fetchHistoryLogs()]);
+        await Promise.all([
+          fetchBooks(),
+          fetchLoans(),
+          fetchLoanDetails(),
+          fetchHistoryLogs(),
+        ]);
       } catch (err) {
         notify("Không kết nối được tới server Java!", false);
         return false;
@@ -1411,7 +1489,12 @@ function openExtendLoanForm(loanId) {
     },
     fields: [
       { name: "oldDueDate", label: "Hạn trả hiện tại", readonly: true },
-      { name: "newDueDate", label: "Hạn trả mới", type: "date", min: loan.dueDate },
+      {
+        name: "newDueDate",
+        label: "Hạn trả mới",
+        type: "date",
+        min: loan.dueDate,
+      },
       { name: "note", label: "Ghi chú gia hạn", required: false },
     ],
     onSubmit: async (data) => {
@@ -1460,7 +1543,14 @@ function openReturnLoanForm(loanId) {
     fields: [
       { name: "dueDate", label: "Hạn trả theo phiếu", readonly: true },
       { name: "returnDate", label: "Ngày trả thực tế", type: "date" },
-      { name: "returnQty", label: `Số cuốn trả (Đang mượn: ${maxQty})`, type: "number", min: 1, max: maxQty, step: 1 },
+      {
+        name: "returnQty",
+        label: `Số cuốn trả (Đang mượn: ${maxQty})`,
+        type: "number",
+        min: 1,
+        max: maxQty,
+        step: 1,
+      },
     ],
     onSubmit: async (data) => {
       try {
@@ -1483,11 +1573,20 @@ function openReturnLoanForm(loanId) {
         }
 
         if (result.fineAmount > 0) {
-          notify(`Đã trả sách. Phát sinh phạt quá hạn ${result.overdueDays} ngày: ${formatMoney(result.fineAmount)}!`, false);
+          notify(
+            `Đã trả sách. Phát sinh phạt quá hạn ${result.overdueDays} ngày: ${formatMoney(result.fineAmount)}!`,
+            false,
+          );
         } else {
           notify("Đã ghi nhận trả sách.");
         }
-        await Promise.all([fetchBooks(), fetchLoans(), fetchLoanDetails(), fetchFines(), fetchHistoryLogs()]);
+        await Promise.all([
+          fetchBooks(),
+          fetchLoans(),
+          fetchLoanDetails(),
+          fetchFines(),
+          fetchHistoryLogs(),
+        ]);
       } catch (err) {
         notify("Không kết nối được tới server Java!", false);
         return false;
@@ -1496,51 +1595,103 @@ function openReturnLoanForm(loanId) {
   });
 }
 
+
+
 function renderFines() {
   const container = $("#fineTable");
   if (!container) return;
-  if ($("#fineCount")) $("#fineCount").textContent = `${fines.length} phiếu phạt`;
+
+  if ($("#fineCount")) {
+    $("#fineCount").textContent = `${fines.length} phiếu phạt`;
+  }
 
   container.innerHTML = `
-    <div style="overflow-x:auto">
-      <table style="width:100%;border-collapse:collapse;min-width:820px">
+    <div class="fine-table-wrap">
+      <table class="fine-table">
         <thead>
           <tr>
-            <th>Mã phạt</th><th>Mã phiếu</th><th>Độc giả</th><th>Sách</th>
-            <th>Quá hạn</th><th>Tiền phạt</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th>
+            <th>Mã phạt</th>
+            <th>Mã phiếu</th>
+            <th>Độc giả</th>
+            <th>Sách</th>
+            <th>Quá hạn</th>
+            <th>Tiền phạt</th>
+            <th>Lý do</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
           </tr>
         </thead>
         <tbody>
           ${
             fines.length
-              ? fines
-                  .map(
-                    (f) => `
+              ? fines.map((f) => `
                   <tr>
-                    <td><strong>#PP-${f.id}</strong></td>
+                    <td><strong class="fine-code">${escapeHTML(f.fineCode || `PP-${f.id}`)}</strong></td>
                     <td>${escapeHTML(f.loanId)}</td>
                     <td>${escapeHTML(f.readerName || f.readerId)}</td>
                     <td>${escapeHTML(f.bookName || f.bookId)}</td>
                     <td>${f.days} ngày</td>
-                    <td style="color:#dc3545;font-weight:700">${formatMoney(f.amount)}</td>
+                    <td class="fine-amount">
+                      ${formatMoney(f.amount)}
+                    </td>
                     <td>${escapeHTML(f.reason)}</td>
                     <td>
-                      <span style="padding:4px 9px;border-radius:12px;font-size:10px;font-weight:700;background:${f.status === "CHUA_NOP" ? "#fff0f0" : "#e6f7f1"};color:${f.status === "CHUA_NOP" ? "#d64d55" : "#19aa78"};">
-                        ${f.status === "CHUA_NOP" ? "Chưa nộp phạt" : f.status === "DA_NOP" ? "Đã nộp phạt" : "Miễn phạt"}
+                      <span class="fine-status ${
+                        f.status === "CHUA_NOP"
+                          ? "status-unpaid"
+                          : f.status === "DA_NOP"
+                            ? "status-paid"
+                            : "status-waived"
+                      }">
+                        ${
+                          f.status === "CHUA_NOP"
+                            ? "Chưa nộp phạt"
+                            : f.status === "DA_NOP"
+                              ? "Đã nộp phạt"
+                              : "Miễn phạt"
+                        }
                       </span>
                     </td>
-                    <td style="white-space:nowrap;">
+                    <td class="fine-actions">
                       ${
                         f.status === "CHUA_NOP"
-                          ? `<button class="btn-edit" data-action="pay-fine" data-id="${f.id}" style="margin-right:4px;background:#e6f7f1;color:#19aa78;">Thu phạt</button>
-                             <button class="btn-delete" data-action="waive-fine" data-id="${f.id}">Miễn</button>`
-                          : "—"
+                          ? `
+                            <div class="fine-action-group">
+                              <button
+                                type="button"
+                                class="fine-btn fine-btn-pay"
+                                data-action="pay-fine"
+                                data-id="${f.id}"
+                                title="Xác nhận đã thu tiền phạt"
+                              >
+                                <span class="fine-btn-icon">✓</span>
+                                Thu phạt
+                              </button>
+
+                              <button
+                                type="button"
+                                class="fine-btn fine-btn-waive"
+                                data-action="waive-fine"
+                                data-id="${f.id}"
+                                title="Miễn khoản phạt này"
+                              >
+                                <span class="fine-btn-icon">×</span>
+                                Miễn phạt
+                              </button>
+                            </div>
+                          `
+                          : `<span class="fine-no-action">Không có thao tác</span>`
                       }
                     </td>
-                  </tr>`,
-                  )
-                  .join("")
-              : `<tr><td colspan="9" style="text-align:center;padding:25px">Chưa có phiếu phạt quá hạn nào.</td></tr>`
+                  </tr>
+                `).join("")
+              : `
+                <tr>
+                  <td colspan="9" class="fine-empty">
+                    Chưa có phiếu phạt quá hạn nào.
+                  </td>
+                </tr>
+              `
           }
         </tbody>
       </table>
@@ -1556,7 +1707,9 @@ async function updateFineStatus(id, status) {
     });
     const result = await res.json();
     if (result.success) {
-      notify(status === "DA_NOP" ? "Đã xác nhận thu tiền phạt." : "Đã miễn phạt.");
+      notify(
+        status === "DA_NOP" ? "Đã xác nhận thu tiền phạt." : "Đã miễn phạt.",
+      );
       await fetchFines();
     }
   } catch (err) {
@@ -1896,7 +2049,8 @@ function renderLoanHistory(keyword = $("#historySearch")?.value || "") {
 function renderHistoryLogs() {
   const container = $("#historyLogTable");
   if (!container) return;
-  if ($("#logCount")) $("#logCount").textContent = `${historyLogs.length} lượt thao tác`;
+  if ($("#logCount"))
+    $("#logCount").textContent = `${historyLogs.length} lượt thao tác`;
 
   const actionLabels = {
     MUON: { text: "Mượn sách", bg: "#eaf5fc", color: "#287bb0" },
@@ -1918,7 +2072,11 @@ function renderHistoryLogs() {
             historyLogs.length
               ? historyLogs
                   .map((log) => {
-                    const badge = actionLabels[log.action] || { text: log.action, bg: "#eee", color: "#333" };
+                    const badge = actionLabels[log.action] || {
+                      text: log.action,
+                      bg: "#eee",
+                      color: "#333",
+                    };
                     const dueInfo =
                       log.action === "GIAHAN"
                         ? `${escapeHTML(log.oldDue)} → <strong>${escapeHTML(log.newDue)}</strong>`
@@ -1951,10 +2109,13 @@ function renderStaff(keyword = $("#staffSearch")?.value || "") {
   const term = keyword.trim().toLowerCase();
   const rows = staffList.filter((s) =>
     [s.name, s.username, s.email, s.phone, s.role].some((v) =>
-      String(v || "").toLowerCase().includes(term),
+      String(v || "")
+        .toLowerCase()
+        .includes(term),
     ),
   );
-  if ($("#staffCount")) $("#staffCount").textContent = `${rows.length} nhân viên`;
+  if ($("#staffCount"))
+    $("#staffCount").textContent = `${rows.length} nhân viên`;
   const container = $("#staffTable");
   if (!container) return;
 
@@ -1995,7 +2156,9 @@ function renderStaff(keyword = $("#staffSearch")?.value || "") {
 
 function openStaffForm(staff = null) {
   openModal({
-    title: staff ? `Cập nhật nhân viên (${staff.username})` : "Thêm nhân viên / thủ thư mới",
+    title: staff
+      ? `Cập nhật nhân viên (${staff.username})`
+      : "Thêm nhân viên / thủ thư mới",
     initial: staff || { role: "THUTHU", status: "HOATDONG" },
     fields: staff
       ? [
@@ -2008,10 +2171,18 @@ function openStaffForm(staff = null) {
       : [
           { name: "name", label: "Họ và tên" },
           { name: "username", label: "Tên đăng nhập" },
-          { name: "password", label: "Mật khẩu ban đầu", defaultValue: "123456" },
+          {
+            name: "password",
+            label: "Mật khẩu ban đầu",
+            defaultValue: "123456",
+          },
           { name: "email", label: "Email", type: "email", required: false },
           { name: "phone", label: "Số điện thoại", required: false },
-          { name: "role", label: "Vai trò (ADMIN / THUTHU)", defaultValue: "THUTHU" },
+          {
+            name: "role",
+            label: "Vai trò (ADMIN / THUTHU)",
+            defaultValue: "THUTHU",
+          },
         ],
     onSubmit: async (data) => {
       try {
@@ -2020,8 +2191,22 @@ function openStaffForm(staff = null) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
             staff
-              ? { id: staff.id, name: data.name, email: data.email, phone: data.phone, role: data.role.toUpperCase(), status: data.status.toUpperCase() }
-              : { name: data.name, username: data.username, password: data.password, email: data.email, phone: data.phone, role: data.role.toUpperCase() },
+              ? {
+                  id: staff.id,
+                  name: data.name,
+                  email: data.email,
+                  phone: data.phone,
+                  role: data.role.toUpperCase(),
+                  status: data.status.toUpperCase(),
+                }
+              : {
+                  name: data.name,
+                  username: data.username,
+                  password: data.password,
+                  email: data.email,
+                  phone: data.phone,
+                  role: data.role.toUpperCase(),
+                },
           ),
         });
         const result = await res.json();
@@ -2029,7 +2214,9 @@ function openStaffForm(staff = null) {
           notify(result.message || "Lỗi lưu thông tin nhân viên!", false);
           return false;
         }
-        notify(staff ? "Đã cập nhật nhân viên." : "Đã tạo tài khoản nhân viên mới.");
+        notify(
+          staff ? "Đã cập nhật nhân viên." : "Đã tạo tài khoản nhân viên mới.",
+        );
         await fetchStaff();
       } catch (err) {
         notify("Lỗi kết nối server!", false);
@@ -2056,7 +2243,10 @@ function setupAdminDropdown() {
   });
 
   document.addEventListener("click", (event) => {
-    if (!adminDropdown.contains(event.target) && !adminButton.contains(event.target)) {
+    if (
+      !adminDropdown.contains(event.target) &&
+      !adminButton.contains(event.target)
+    ) {
       adminDropdown.classList.remove("show");
       $(".fa-chevron-down", adminButton)?.classList.remove("rotate");
     }
@@ -2090,8 +2280,10 @@ function setupAccountAndSettings() {
     JSON.parse(localStorage.getItem("lib_settings")) || defaultSettings;
 
   function renderAccountAndSettings() {
-    if ($("#adminButton span")) $("#adminButton span").textContent = account.fullName;
-    if ($(".top-logo span")) $(".top-logo span").textContent = settings.libraryName;
+    if ($("#adminButton span"))
+      $("#adminButton span").textContent = account.fullName;
+    if ($(".top-logo span"))
+      $(".top-logo span").textContent = settings.libraryName;
 
     if ($("#accUsername")) $("#accUsername").value = account.username;
     if ($("#accFullName")) $("#accFullName").value = account.fullName;
@@ -2220,11 +2412,21 @@ function startLibrary() {
     notify("Đã làm mới dữ liệu.");
   });
 
-  $("#bookSearch")?.addEventListener("input", (e) => renderBooks(e.target.value));
-  $("#readerSearch")?.addEventListener("input", (e) => renderReaders(e.target.value));
-  $("#loanSearch")?.addEventListener("input", (e) => renderLoans(e.target.value));
-  $("#historySearch")?.addEventListener("input", (e) => renderLoanHistory(e.target.value));
-  $("#staffSearch")?.addEventListener("input", (e) => renderStaff(e.target.value));
+  $("#bookSearch")?.addEventListener("input", (e) =>
+    renderBooks(e.target.value),
+  );
+  $("#readerSearch")?.addEventListener("input", (e) =>
+    renderReaders(e.target.value),
+  );
+  $("#loanSearch")?.addEventListener("input", (e) =>
+    renderLoans(e.target.value),
+  );
+  $("#historySearch")?.addEventListener("input", (e) =>
+    renderLoanHistory(e.target.value),
+  );
+  $("#staffSearch")?.addEventListener("input", (e) =>
+    renderStaff(e.target.value),
+  );
 
   $$("[data-loan-filter]").forEach((card) => {
     card.addEventListener("click", () => {

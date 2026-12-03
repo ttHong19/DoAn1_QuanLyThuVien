@@ -2312,6 +2312,177 @@ td button[data-action="renew"]:hover {
     background: #f1f5f9;
     color: #475569;
 }
+
+
+/* ===== BẢNG PHIẾU PHẠT ===== */
+
+.fine-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+}
+
+.fine-table {
+    width: 100%;
+    min-width: 1000px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.fine-table th {
+    padding: 14px 12px;
+    background: #f4f7fb;
+    color: #526477;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid #e7edf3;
+}
+
+.fine-table td {
+    padding: 13px 12px;
+    color: #34465a;
+    font-size: 13px;
+    border-bottom: 1px solid #edf1f5;
+    vertical-align: middle;
+}
+
+.fine-table tbody tr {
+    transition: background 0.2s ease;
+}
+
+.fine-table tbody tr:hover {
+    background: #f8fbff;
+}
+
+.fine-amount {
+    color: #dc555d !important;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Trạng thái */
+
+.fine-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-unpaid {
+    color: #d34e57;
+    background: #fff0f0;
+}
+
+.status-paid {
+    color: #168b67;
+    background: #e8f7f0;
+}
+
+.status-waived {
+    color: #64748b;
+    background: #edf1f5;
+}
+
+/* Hai nút thao tác */
+
+.fine-actions {
+    min-width: 190px;
+    white-space: nowrap;
+}
+
+.fine-action-group {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+
+.fine-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 88px;
+    padding: 8px 11px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.fine-btn-icon {
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 800;
+}
+
+/* Nút thu phạt */
+
+.fine-btn-pay {
+    color: #16845f;
+    background: #e8f7f0;
+    border-color: #cceede;
+}
+
+.fine-btn-pay:hover {
+    color: #fff;
+    background: #168b67;
+    border-color: #168b67;
+    box-shadow: 0 3px 9px rgba(22, 139, 103, 0.18);
+    transform: translateY(-1px);
+}
+
+/* Nút miễn phạt */
+
+.fine-btn-waive {
+    color: #d34e57;
+    background: #fff0f0;
+    border-color: #f8d7da;
+}
+
+.fine-btn-waive:hover {
+    color: #fff;
+    background: #d34e57;
+    border-color: #d34e57;
+    box-shadow: 0 3px 9px rgba(211, 78, 87, 0.18);
+    transform: translateY(-1px);
+}
+
+.fine-btn:active {
+    transform: scale(0.97);
+}
+
+.fine-no-action {
+    color: #9aa7b5;
+    font-size: 12px;
+}
+
+.fine-empty {
+    padding: 28px !important;
+    text-align: center;
+    color: #8996a5 !important;
+}
+.fine-code {
+    display: inline-block;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #edf4fb;
+    color: #176d9f;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
 /* Khi thẻ đang được chọn c2
 .borrow-info.active-filter {
     filter: brightness(0.88);
